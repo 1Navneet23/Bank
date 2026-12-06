@@ -20,5 +20,28 @@ public class Account {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private AccountStatus status;
-
+    public UUID getAccId(){
+        return accId;
+    }
+    public void setAccId(UUID id){
+        this.accId=id;
+    }
+    public Customer getCustomer(){
+        return customer;
+    }
+    public void setCustomer(Customer cust_id){
+        this.customer=cust_id;
+    }
+    public BigDecimal getBalance(){
+        return balance;
+    }
+    public void setBalance(BigDecimal Balance){
+        this.balance=Balance;
+    }
+    public AccountStatus getStatus(){
+        return status;
+    }
+    public void setStatus(AccountStatus status){
+        this.status=status;
+    }
 }
