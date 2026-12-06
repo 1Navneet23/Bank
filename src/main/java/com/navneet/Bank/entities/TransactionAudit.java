@@ -26,4 +26,50 @@ public class TransactionAudit {
     private Long duration;
 
     protected TransactionAudit() {}
+    public TransactionAudit(BankTransaction transaction, String threadName, long duration) {
+        this.transaction = transaction;
+        this.threadName = threadName;
+        this.duration = duration;
+    }
+
+
+    public Long getAuditId() {
+        return auditId;
+    }
+
+    public void setAuditId(Long auditId) {
+        this.auditId = auditId;
+    }
+
+    public BankTransaction getTransaction() {
+        return transaction;
+    }
+
+    public void setTransaction(BankTransaction transaction) {
+        this.transaction = transaction;
+    }
+
+    public OffsetDateTime getProcessedAt() {
+        return processedAt;
+    }
+
+    public void setProcessedAt(OffsetDateTime processedAt) {
+        this.processedAt = processedAt;
+    }
+
+    public String getThreadName() {
+        return threadName;
+    }
+
+    public void setThreadName(String threadName) {
+        this.threadName = threadName;
+    }
+
+    public Long getDuration() {
+        return duration;
+    }
+
+    public void setDuration(Long duration) {
+        this.duration = duration;
+    }
 }
