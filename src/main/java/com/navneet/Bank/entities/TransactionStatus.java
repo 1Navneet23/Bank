@@ -1,4 +1,7 @@
 package com.navneet.Bank.entities;
 
-public class TransactionStatus {
+public enum TransactionStatus {
+    SUCCUSS,
+    FAILED,
+    REJECTED
 }
