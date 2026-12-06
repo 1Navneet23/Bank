@@ -1,4 +1,7 @@
 package com.navneet.Bank.entities;
 
-public class TransactionType {
+public enum TransactionType {
+    DEPOSIT,
+    WITHDRAWAL,
+    TRANSFER
 }
