@@ -1,4 +1,5 @@
 package com.navneet.Bank.entities;
 
-public class AccountStatus {
+public enum AccountStatus {
+
 }
