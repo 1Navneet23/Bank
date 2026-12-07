@@ -1,4 +1,4 @@
 package com.navneet.Bank.exceptions;
 
-public class AccountInactiveException {
+public class AccountInactiveException extends BankException{
 }
