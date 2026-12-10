@@ -6,7 +6,8 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
-
+@Entity
+@Table(name="transaction_request")
 public class TransactionRequest {
     @Id
     @GeneratedValue(strategy= GenerationType.IDENTITY)
