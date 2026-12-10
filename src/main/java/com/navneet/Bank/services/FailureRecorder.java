@@ -7,7 +7,7 @@ import com.navneet.Bank.repositories.BankTransactionRepository;
 import com.navneet.Bank.repositories.FailedTransactionRepository;
 import com.navneet.Bank.repositories.TransactionAuditRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionStatus;
+
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
