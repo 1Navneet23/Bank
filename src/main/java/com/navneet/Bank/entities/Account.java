@@ -10,7 +10,7 @@ import java.util.UUID;
 public class Account {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column
+    @Column(name="id")
     private UUID accId;
     @ManyToOne(fetch=FetchType.LAZY)
     @JoinColumn(name = "cust_id", nullable = false)//@JoinColumn: Specifies which database column stores the foreign key.
