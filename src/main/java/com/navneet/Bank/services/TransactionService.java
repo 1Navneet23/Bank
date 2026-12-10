@@ -9,6 +9,7 @@ import com.navneet.Bank.repositories.AccountRepository;
 import com.navneet.Bank.repositories.BankTransactionRepository;
 import com.navneet.Bank.repositories.TransactionAuditRepository;
 import com.navneet.Bank.repositories.TransactionRequestRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +37,6 @@ public class TransactionService {
         this.requests = requests;
     }
 
-    /** One database transaction per request. Any exception rolls back everything done here. */
     @Transactional
     public void execute(TxnRequest r) {
         long start = System.nanoTime();
@@ -56,9 +56,12 @@ public class TransactionService {
         if (source != null && source.getBalance().compareTo(r.amount()) < 0) {
             throw new InsufficientBalanceException("Insufficient balance");
         }
-
-        BankTransaction txn = transactions.saveAndFlush(new BankTransaction(
-                r.transactionId(), r.type(), r.amount(), TransactionStatus.SUCCESS, source, destination));
+        BankTransaction txn;
+        try {
+            txn = transactions.saveAndFlush(new BankTransaction(r.transactionId(), r.type(), r.amount(), TransactionStatus.SUCCESS, source, destination));
+        } catch (DataIntegrityViolationException e) {
+            throw new DuplicateTransactionException("Transaction id already used: " + r.transactionId());
+        }
 
         if (source != null) source.setBalance(source.getBalance().subtract(r.amount()));
         if (destination != null) destination.setBalance(destination.getBalance().add(r.amount()));
@@ -66,14 +69,10 @@ public class TransactionService {
         long millis = (System.nanoTime() - start) / 1_000_000;
         audits.save(new TransactionAudit(txn, Thread.currentThread().getName(), millis));
 
-        TransactionRequest row = new TransactionRequest();
-        row.setTransactionId(r.transactionId());
-        row.setTransactionType(r.type().name());
-        row.setSourceAccount(r.sourceId() == null ? null : r.sourceId().toString());
-        row.setDestinationAccount(r.destinationId() == null ? null : r.destinationId().toString());
-        row.setAmount(r.amount());
-        row.setOutcome(TransactionStatus.SUCCESS);
-        requests.save(row);
+        requests.save(new TransactionRequest(r.transactionId(), r.type().name(),
+                r.sourceId() == null ? null : r.sourceId().toString(),
+                r.destinationId() == null ? null : r.destinationId().toString(),
+                r.amount(), TransactionStatus.SUCCESS, null, null));
     }
 
     private void validate(TxnRequest r) {
@@ -109,7 +108,7 @@ public class TransactionService {
         }
     }
 
-    /** Locks in ascending UUID order, so two opposite transfers can never deadlock. */
+
     private Map<UUID, Account> lockAccounts(TxnRequest r) {
         TreeSet<UUID> ids = new TreeSet<>();
         if (r.sourceId() != null) ids.add(r.sourceId());
