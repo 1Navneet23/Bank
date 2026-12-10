@@ -2,7 +2,7 @@ package com.navneet.Bank.entities;
 
 public enum ErrorCategory {
     INSUFFICIENT_BALANCE,
-    DUPLICATE_ERROR,
+    DUPLICATE_TRANSACTION,
     ACCOUNT_NOT_FOUND,
     INVALID_TRANSACTION,
     ACCOUNT_INACTIVE,
