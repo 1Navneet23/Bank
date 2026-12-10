@@ -38,6 +38,17 @@ public class BankTransaction {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "destination_id")
     private Account destinationAccount;
+    protected BankTransaction() {}
+
+    public BankTransaction(String transactionId, TransactionType transactionType, BigDecimal amount,
+                           TransactionStatus status, Account sourceAccount, Account destinationAccount) {
+        this.transactionId = transactionId;
+        this.transactionType = transactionType;
+        this.amount = amount;
+        this.status = status;
+        this.sourceAccount = sourceAccount;
+        this.destinationAccount = destinationAccount;
+    }
     public Long getId() {
         return id;
     }
