@@ -1,60 +1,75 @@
 package com.navneet.Bank.services;
 
-
 import com.navneet.Bank.dto.TxnRequest;
+import com.navneet.Bank.entities.ErrorCategory;
+import com.navneet.Bank.entities.TransactionRequest;
 import com.navneet.Bank.entities.TransactionStatus;
-import org.springframework.stereotype.Component;
+import com.navneet.Bank.exceptions.BankException;
+import com.navneet.Bank.exceptions.SystemFailureException;
+import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.math.BigDecimal;
+import java.util.Objects;
 
-@Component
-public class TransactionExecutor {
-    private static final int QUEUE_CAPACITY = 1000;
-    private final TransactionProcessor processor;
+@Service
+public class TransactionProcessor {
+    private static final BigDecimal MAX = new BigDecimal("9999999999999.99");
 
-    public TransactionExecutor(TransactionProcessor processor) {
-        this.processor = processor;
+    private final TransactionService service;
+    private final FailureRecorder recorder;
+    private final RequestLogService requestLog;
+
+    public TransactionProcessor(TransactionService service, FailureRecorder recorder,
+                                RequestLogService requestLog) {
+        this.service = service;
+        this.recorder = recorder;
+        this.requestLog = requestLog;
     }
 
-    public RunResult run(List<TxnRequest> requests, int threads) throws InterruptedException {
-        AtomicInteger success = new AtomicInteger();
-        AtomicInteger rejected = new AtomicInteger();
-        AtomicInteger failed = new AtomicInteger();
-
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(threads, threads, 0L, TimeUnit.MILLISECONDS,
-                new ArrayBlockingQueue<>(QUEUE_CAPACITY),
-                (task, pool) -> {                       // queue full: wait for room instead of throwing
-                    try {
-                        pool.getQueue().put(task);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                });
-
+    public TransactionStatus process(TxnRequest r) {
         long start = System.nanoTime();
-        for (TxnRequest n : requests) {
-            executor.execute(() -> {
-                TransactionStatus status;
-                try {
-                    status = processor.process(n);
-                } catch (RuntimeException e) {
-                    status = TransactionStatus.FAILED;
-                }
-                switch (status) {
-                    case SUCCESS -> success.incrementAndGet();
-                    case REJECTED -> rejected.incrementAndGet();
-                    case FAILED -> failed.incrementAndGet();
-                }
-            });
+        try {
+            service.execute(r);
+            return TransactionStatus.SUCCESS;
+        } catch (SystemFailureException e) {
+            fail(r, TransactionStatus.FAILED, e.getErrorCategory(), e.getMessage(), start);
+            return TransactionStatus.FAILED;
+        } catch (BankException e) {
+            fail(r, TransactionStatus.REJECTED, e.getErrorCategory(), e.getMessage(), start);
+            return TransactionStatus.REJECTED;
+        } catch (RuntimeException e) {
+            fail(r, TransactionStatus.FAILED, ErrorCategory.SYSTEM_FAILURE,
+                    "Unexpected system error", start);
+            return TransactionStatus.FAILED;
         }
-        executor.shutdown();
-        executor.awaitTermination(1, TimeUnit.HOURS);
-        long millis = (System.nanoTime() - start) / 1_000_000;
+    }
 
-        return new RunResult(threads, requests.size(), success.get(), rejected.get(), failed.get(), millis);
+    private void fail(TxnRequest r, TransactionStatus status, ErrorCategory category,
+                      String reason, long start) {
+        long duration = (System.nanoTime() - start) / 1_000_000;
+        if (reason != null && reason.length() > 255) {
+            reason = reason.substring(0, 255);
+        }
+        try {
+            requestLog.record(row(r, status, category, reason));   // own transaction
+        } catch (RuntimeException e) {
+            // logging will be added here in the next step
+        }
+        try {
+            recorder.record(r, status, category, reason, duration);
+        } catch (RuntimeException e) {
+            // another thread already stored this id; the request row is enough
+        }
+    }
+
+    private TransactionRequest row(TxnRequest r, TransactionStatus status,
+                                   ErrorCategory category, String reason) {
+        String id = r.transactionId();
+        if (id != null && id.length() > 50) id = id.substring(0, 50);
+        BigDecimal amount = r.amount();
+        if (amount != null && amount.abs().compareTo(MAX) > 0) amount = null;   // would overflow NUMERIC(15,2)
+        return new TransactionRequest(id, r.type() == null ? null : r.type().name(),
+                Objects.toString(r.sourceId(), null), Objects.toString(r.destinationId(), null),
+                amount, status, category, reason);
     }
 }
