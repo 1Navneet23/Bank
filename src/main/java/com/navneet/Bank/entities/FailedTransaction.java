@@ -18,6 +18,13 @@ public class FailedTransaction {
 
     @Column(name = "reason", nullable = false, length = 255)
     private String reason;
+    protected FailedTransaction() {}
+
+    public FailedTransaction(BankTransaction transaction, ErrorCategory errorCategory, String reason) {
+        this.transaction = transaction;
+        this.errorCategory = errorCategory;
+        this.reason = reason;
+    }
     public BankTransaction getTransaction() {
         return transaction;
     }
