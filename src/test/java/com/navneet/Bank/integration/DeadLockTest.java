@@ -26,7 +26,7 @@ class DeadLockTest extends IntegrationTestBase {
             tasks.add(() -> processor.process(transfer(id2, b, a, "10.00")));
         }
 
-        List<TransactionStatus> results = runTogether(tasks);   // a deadlock would time out here
+        List<TransactionStatus> results = runTogether(tasks);
 
         assertTrue(results.stream().allMatch(s -> s == TransactionStatus.SUCCESS));
         assertEquals(0, new BigDecimal("200000.00").compareTo(balanceOf(a).add(balanceOf(b))));
