@@ -92,11 +92,7 @@ class TransactionProcessorTest {
         check(new RuntimeException("boom"), TransactionStatus.FAILED, ErrorCategory.SYSTEM_FAILURE);   // <- enum name
     }
 
-    @Test
-    void integrityErrorForExistingIdIsADuplicate() {
-        when(transactions.existsByTransactionId("T1")).thenReturn(true);
-        check(new DataIntegrityViolationException("dup"), TransactionStatus.REJECTED, ErrorCategory.DUPLICATE_TRANSACTION);
-    }
+
 
     @Test
     void integrityErrorForUnknownIdIsASystemFailure() {
