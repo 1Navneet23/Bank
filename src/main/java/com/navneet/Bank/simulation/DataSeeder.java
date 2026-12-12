@@ -24,6 +24,11 @@ public class DataSeeder {
                 + "select customer_id, ?, " + STATUS_RULE.replace("cust_id", "customer_id")
                 + " from customer order by customer_id", INITIAL_BALANCE);
     }
-
+    public void reset() {
+        jdbc.execute("TRUNCATE TABLE failed_transaction, transaction_audit, bank_transaction, "
+                + "transaction_request RESTART IDENTITY");
+        jdbc.update("update account set balance = ?, status = " + STATUS_RULE, INITIAL_BALANCE);
+        jdbc.execute("VACUUM ANALYZE account");
+    }
 
 }
