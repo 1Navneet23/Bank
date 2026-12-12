@@ -6,11 +6,14 @@ import com.navneet.Bank.entities.TransactionRequest;
 import com.navneet.Bank.entities.TransactionStatus;
 import com.navneet.Bank.exceptions.BankException;
 import com.navneet.Bank.exceptions.SystemFailureException;
+import com.navneet.Bank.util.LogMask;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.Objects;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 @Service
 public class TransactionProcessor {
     private static final BigDecimal MAX = new BigDecimal("9999999999999.99");
@@ -18,7 +21,7 @@ public class TransactionProcessor {
     private final TransactionService service;
     private final FailureRecorder recorder;
     private final RequestLogService requestLog;
-
+    private final static Logger log =LoggerFactory.getLogger(TransactionProcessor.class);
     public TransactionProcessor(TransactionService service, FailureRecorder recorder,
                                 RequestLogService requestLog) {
         this.service = service;
@@ -28,37 +31,54 @@ public class TransactionProcessor {
 
     public TransactionStatus process(TxnRequest r) {
         long start = System.nanoTime();
+        MDC.put("txnId",String.valueOf(r.transactionId()));
         try {
+            log.debug("event=START op={} source={} destination={}",r.type(), LogMask.account(r.sourceId()),LogMask.account(r.destinationId()));
             service.execute(r);
+            log.info("event=RESULT status=SUCCESS op={} source={} destination={} amount={} duration={}",r.type(),LogMask.account(r.sourceId()),LogMask.account(r.destinationId()),r.amount(),(System.nanoTime()-start)/1_000_000);
             return TransactionStatus.SUCCESS;
         } catch (SystemFailureException e) {
-            fail(r, TransactionStatus.FAILED, e.getErrorCategory(), e.getMessage(), start);
+            fail(r, TransactionStatus.FAILED, e.getErrorCategory(), e.getMessage(), start,e);
             return TransactionStatus.FAILED;
         } catch (BankException e) {
-            fail(r, TransactionStatus.REJECTED, e.getErrorCategory(), e.getMessage(), start);
+            fail(r, TransactionStatus.REJECTED, e.getErrorCategory(), e.getMessage(), start,null);
             return TransactionStatus.REJECTED;
         } catch (RuntimeException e) {
             fail(r, TransactionStatus.FAILED, ErrorCategory.SYSTEM_FAILURE,
-                    "Unexpected system error", start);
+                    "Unexpected system error", start,e);
             return TransactionStatus.FAILED;
+        }
+        finally {
+            MDC.clear();
         }
     }
 
     private void fail(TxnRequest r, TransactionStatus status, ErrorCategory category,
-                      String reason, long start) {
+                      String reason, long start,Throwable cause) {
         long duration = (System.nanoTime() - start) / 1_000_000;
         if (reason != null && reason.length() > 255) {
             reason = reason.substring(0, 255);
         }
+        if (status == TransactionStatus.FAILED) {
+            log.error("event=RESULT status={} category={} op={} source={} destination={} reason=\"{}\" durationMs={}",
+                    status, category, r.type(), LogMask.account(r.sourceId()),
+                    LogMask.account(r.destinationId()), reason, duration, cause);
+        } else {
+            log.warn("event=RESULT status={} category={} op={} source={} destination={} reason=\"{}\" durationMs={}",
+                    status, category, r.type(), LogMask.account(r.sourceId()),
+                    LogMask.account(r.destinationId()), reason, duration);
+        }
         try {
             requestLog.record(row(r, status, category, reason));   // own transaction
         } catch (RuntimeException e) {
-            // logging will be added here in the next step
+            log.error("event=BOOKKEEPING_FAILED target=transaction_request",e);
+
         }
         try {
             recorder.record(r, status, category, reason, duration);
         } catch (RuntimeException e) {
-            // another thread already stored this id; the request row is enough
+            log.warn("event=BOOKKEEPING_SKIPPED target=failed_transaction reason={}",
+                    e.getClass().getSimpleName());
         }
     }
 
