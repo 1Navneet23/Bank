@@ -12,13 +12,15 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Service
 public class FailureRecorder {
     private final AccountRepository accounts;
     private final BankTransactionRepository transactions;
     private final TransactionAuditRepository audits;
     private final FailedTransactionRepository failures;
+    private final static Logger log=LoggerFactory.getLogger(FailureRecorder.class);
     public FailureRecorder(AccountRepository accounts, BankTransactionRepository transactions,
                            TransactionAuditRepository audits, FailedTransactionRepository failures) {
         this.accounts = accounts;
@@ -40,7 +42,7 @@ public class FailureRecorder {
         BankTransaction txn = transactions.saveAndFlush(new BankTransaction(r.transactionId(), r.type(), r.amount(), status, source, destination));
         failures.save(new FailedTransaction(txn, category, reason));
         audits.save(new TransactionAudit(txn, Thread.currentThread().getName(), duration));
-
+        log.debug("event=FAILURE_STORED category={} status={}",category,status);
     }
     private Account find(UUID id) {
         return id == null ? null : accounts.findById(id).orElse(null);
