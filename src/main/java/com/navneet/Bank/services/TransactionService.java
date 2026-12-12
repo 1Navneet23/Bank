@@ -9,6 +9,7 @@ import com.navneet.Bank.repositories.AccountRepository;
 import com.navneet.Bank.repositories.BankTransactionRepository;
 import com.navneet.Bank.repositories.TransactionAuditRepository;
 import com.navneet.Bank.repositories.TransactionRequestRepository;
+import com.navneet.Bank.util.LogMask;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +19,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.UUID;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Service
 public class TransactionService {
 
@@ -28,7 +30,7 @@ public class TransactionService {
     private final BankTransactionRepository transactions;
     private final TransactionAuditRepository audits;
     private final TransactionRequestRepository requests;
-
+    private final static Logger log=LoggerFactory.getLogger(TransactionService.class);
     public TransactionService(AccountRepository accounts, BankTransactionRepository transactions,
                               TransactionAuditRepository audits, TransactionRequestRepository requests) {
         this.accounts = accounts;
@@ -117,8 +119,9 @@ public class TransactionService {
         Map<UUID, Account> locked = new HashMap<>();
         for (UUID id : ids) {
             Account acc = accounts.findByIdForUpdate(id)
-                    .orElseThrow(() -> new AccountNotFoundException("Account not found: " + id));
+                    .orElseThrow(() -> new AccountNotFoundException("Account not found"));
             locked.put(id, acc);
+            log.debug("event=LOCKED account={}", LogMask.account(id));
         }
         return locked;
     }
