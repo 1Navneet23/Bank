@@ -11,11 +11,14 @@ import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class TransactionExecutor {
     private static final int QUEUE_CAPACITY = 1000;
     private final TransactionProcessor processor;
+    private final static Logger log=LoggerFactory.getLogger(TransactionExecutor.class);
     public TransactionExecutor(TransactionProcessor processor){
         this.processor=processor;
     }
@@ -54,7 +57,11 @@ public class TransactionExecutor {
         }
 
         long millis=(System.nanoTime()-start)/1_000_000;
-        return new RunList(thread,r.size(),success.get(),rejected.get(),failed.get(),millis);
+        RunList result=new RunList(thread,r.size(),success.get(),rejected.get(),failed.get(),millis);
+        log.info("event=RUN_FINISHED threads={} total={} success={} rejected={} failed={} millis={} tps={}",
+                result.worker(), result.total(), result.successful(), result.rejected(),
+                result.failed(), result.millis(), String.format("%.1f", result.tps()));
+        return result;
     }
     private static class WaitWhenFull implements RejectedExecutionHandler {
         @Override
