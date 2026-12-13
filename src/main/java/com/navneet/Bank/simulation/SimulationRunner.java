@@ -40,10 +40,14 @@ public class SimulationRunner implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         seeder.seedAccounts(accounts);
-        List<UUID> ids = jdbc.queryForList("select id from account order by id", UUID.class);
-        List<TxnRequest> workload = generator.generate(ids, transactions, seed);
-        BigDecimal expectedStart = DataSeeder.INITIAL_BALANCE.multiply(BigDecimal.valueOf(ids.size()));
 
+        List<UUID> ids = jdbc.queryForList("select id from account order by id", UUID.class);
+        if (ids.size() != accounts) {
+            throw new IllegalStateException("Expected " + accounts + " accounts but found " + ids.size());
+        }
+        List<TxnRequest> workload = generator.generate(ids, transactions, seed);
+        verifyAccountsExist(workload);
+        BigDecimal expectedStart = DataSeeder.INITIAL_BALANCE.multiply(BigDecimal.valueOf(ids.size()));
         seeder.reset();   // warm-up run, not recorded
         executor.run(workload.subList(0, Math.min(2000, workload.size())), 5);
 
