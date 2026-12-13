@@ -12,9 +12,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
+import java.util.*;
 
 @Component
 @Profile("simulate")
@@ -25,10 +23,15 @@ public class SimulationRunner implements CommandLineRunner {
     private final DbSampler sampler;
     private final JdbcTemplate jdbc;
 
-    @Value("${sim.transactions:50000}") private int transactions;
-    @Value("${sim.threads:1,5,10,20}") private String threadCounts;
-    @Value("${sim.accounts:1000}") private int accounts;
-    @Value("${sim.seed:42}") private int seed;
+    @Value("${sim.transactions:50000}")
+    private int transactions;
+    @Value("${sim.threads:1,5,10,20}")
+    private String threadCounts;
+    @Value("${sim.accounts:1000}")
+    private int accounts;
+    @Value("${sim.seed:42}")
+    private int seed;
+
     public SimulationRunner(DataSeeder seeder, WorkloadGenerator generator,
                             TransactionExecutor executor, DbSampler sampler, JdbcTemplate jdbc) {
         this.seeder = seeder;
@@ -37,6 +40,7 @@ public class SimulationRunner implements CommandLineRunner {
         this.sampler = sampler;
         this.jdbc = jdbc;
     }
+
     @Override
     public void run(String... args) throws Exception {
         seeder.seedAccounts(accounts);
@@ -75,6 +79,7 @@ public class SimulationRunner implements CommandLineRunner {
         System.out.println(out);
         Files.writeString(Path.of("performance-results.md"), out.toString());
     }
+
     private String check(BigDecimal expectedStart, RunList r, int totalRequests) {
         BigDecimal actual = money("select coalesce(sum(balance), 0) from account");
         BigDecimal deposits = money("select coalesce(sum(amount), 0) from bank_transaction "
@@ -94,8 +99,23 @@ public class SimulationRunner implements CommandLineRunner {
         return ok ? "OK" : "MISMATCH balance=" + actual + "/" + expected + " negative=" + negative
                            + " successRows=" + successRows + " requestRows=" + requestRows;
     }
+
     private BigDecimal money(String sql) {
         BigDecimal v = jdbc.queryForObject(sql, BigDecimal.class);
         return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private void verifyAccountsExist(List<TxnRequest> workload) {
+        Set<UUID> used = new HashSet<>();
+        for (TxnRequest r : workload) {
+            if (r.sourceId() != null) used.add(r.sourceId());
+            if (r.destinationId() != null) used.add(r.destinationId());
+        }
+        Set<UUID> inDb = new HashSet<>(jdbc.queryForList("select id from account", UUID.class));
+        used.removeAll(inDb);
+        if (!used.isEmpty()) {
+            throw new IllegalStateException(used.size() + " workload account ids do not exist in the database");
+        }
+
     }
 }
