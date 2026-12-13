@@ -13,7 +13,7 @@ import java.util.UUID;
 @Component
 public class WorkloadGenerator {
     private static final int HOT_ACCOUNTS=10;
-    public List<TxnRequest> generates(List<UUID>accountIds,int count,int seed){
+    public List<TxnRequest> generate(List<UUID>accountIds,int count,int seed){
         if(accountIds.size()<2){
             throw new IllegalArgumentException("Need at least 2 account");
         }
