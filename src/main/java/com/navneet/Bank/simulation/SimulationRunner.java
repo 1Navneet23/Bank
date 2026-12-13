@@ -71,4 +71,23 @@ public class SimulationRunner implements CommandLineRunner {
         System.out.println(out);
         Files.writeString(Path.of("performance-results.md"), out.toString());
     }
+    private String check(BigDecimal expectedStart, RunList r, int totalRequests) {
+        BigDecimal actual = money("select coalesce(sum(balance), 0) from account");
+        BigDecimal deposits = money("select coalesce(sum(amount), 0) from bank_transaction "
+                + "where status = 'SUCCESS' and transaction_type = 'DEPOSIT'");
+        BigDecimal withdrawals = money("select coalesce(sum(amount), 0) from bank_transaction "
+                + "where status = 'SUCCESS' and transaction_type = 'WITHDRAWAL'");
+        Integer negative = jdbc.queryForObject("select count(*) from account where balance < 0", Integer.class);
+        Integer successRows = jdbc.queryForObject(
+                "select count(*) from bank_transaction where status = 'SUCCESS'", Integer.class);
+        Integer requestRows = jdbc.queryForObject("select count(*) from transaction_request", Integer.class);
+
+        BigDecimal expected = expectedStart.add(deposits).subtract(withdrawals);
+        boolean ok = actual.compareTo(expected) == 0
+                && negative != null && negative == 0
+                && successRows != null && successRows == r.successful()
+                && requestRows != null && requestRows == totalRequests;
+        return ok ? "OK" : "MISMATCH balance=" + actual + "/" + expected + " negative=" + negative
+                           + " successRows=" + successRows + " requestRows=" + requestRows;
+    }
 }
