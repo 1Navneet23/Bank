@@ -1,11 +1,20 @@
 package com.navneet.Bank.simulation;
 
+import com.navneet.Bank.dto.TxnRequest;
+import com.navneet.Bank.executions.RunList;
 import com.navneet.Bank.executions.TransactionExecutor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 @Component
 @Profile("simulate")
@@ -28,5 +37,38 @@ public class SimulationRunner implements CommandLineRunner {
         this.sampler = sampler;
         this.jdbc = jdbc;
     }
+    @Override
+    public void run(String... args) throws Exception {
+        seeder.seedAccounts(accounts);
+        List<UUID> ids = jdbc.queryForList("select id from account order by id", UUID.class);
+        List<TxnRequest> workload = generator.generate(ids, transactions, seed);
+        BigDecimal expectedStart = DataSeeder.INITIAL_BALANCE.multiply(BigDecimal.valueOf(ids.size()));
 
+        seeder.reset();   // warm-up run, not recorded
+        executor.run(workload.subList(0, Math.min(2000, workload.size())), 5);
+
+        StringBuilder out = new StringBuilder();
+        out.append(String.format(Locale.ROOT, "Workload: %d requests, %d accounts, seed %d%n%n",
+                workload.size(), ids.size(), seed));
+        out.append("| Workers | Time (ms) | Successful | Rejected | Failed | TPS "
+                + "| Max waiting for connection | Active-session waits | Deadlocks | Checks |\n");
+        out.append("|---|---|---|---|---|---|---|---|---|---|\n");
+
+        for (String text : threadCounts.split(",")) {
+            int threads = Integer.parseInt(text.trim());
+            seeder.reset();
+            long deadlocksBefore = sampler.deadlocks();
+            sampler.start();
+            RunList r = executor.run(workload, threads);
+            DbSampler.Summary s = sampler.stop();
+            long deadlocks = sampler.deadlocks() - deadlocksBefore;
+
+            out.append(String.format(Locale.ROOT, "| %d | %d | %d | %d | %d | %.1f | %d | %s | %d | %s |%n",
+                    r.worker(), r.millis(), r.successful(), r.rejected(), r.failed(), r.tps(),
+                    s.maxAwaitingConnection(), s.waits(), deadlocks,
+                    check(expectedStart, r, workload.size())));
+        }
+        System.out.println(out);
+        Files.writeString(Path.of("performance-results.md"), out.toString());
+    }
 }
