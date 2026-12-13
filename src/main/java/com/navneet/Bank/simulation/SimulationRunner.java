@@ -28,7 +28,7 @@ public class SimulationRunner implements CommandLineRunner {
     @Value("${sim.transactions:50000}") private int transactions;
     @Value("${sim.threads:1,5,10,20}") private String threadCounts;
     @Value("${sim.accounts:1000}") private int accounts;
-    @Value("${sim.seed:42}") private long seed;
+    @Value("${sim.seed:42}") private int seed;
     public SimulationRunner(DataSeeder seeder, WorkloadGenerator generator,
                             TransactionExecutor executor, DbSampler sampler, JdbcTemplate jdbc) {
         this.seeder = seeder;
