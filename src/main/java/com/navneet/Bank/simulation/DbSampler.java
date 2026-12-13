@@ -43,5 +43,10 @@ public class DbSampler {
                 .collect(Collectors.joining(", "));
         return new Summary(text, maxAwaiting);
     }
+    public long deadlocks() {
+        Long n = jdbc.queryForObject(
+                "select deadlocks from pg_stat_database where datname = current_database()", Long.class);
+        return n == null ? 0 : n;
+    }
     }
 }
