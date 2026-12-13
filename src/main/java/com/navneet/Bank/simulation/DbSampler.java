@@ -1,10 +1,12 @@
 package com.navneet.Bank.simulation;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -48,5 +50,20 @@ public class DbSampler {
                 "select deadlocks from pg_stat_database where datname = current_database()", Long.class);
         return n == null ? 0 : n;
     }
+    private void sample() {
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "select coalesce(wait_event_type, 'CPU') as w, count(*) as n from pg_stat_activity "
+                            + "where datname = current_database() and state = 'active' "
+                            + "and pid <> pg_backend_pid() group by 1");
+            for (Map<String, Object> row : rows) {
+                waits.merge((String) row.get("w"), ((Number) row.get("n")).intValue(), Integer::sum);
+            }
+            HikariDataSource hikari = dataSource.unwrap(HikariDataSource.class);
+            maxAwaiting = Math.max(maxAwaiting,
+                    hikari.getHikariPoolMXBean().getThreadsAwaitingConnection());
+        } catch (Exception ignored) {
+
+        }
     }
 }
