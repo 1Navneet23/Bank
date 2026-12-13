@@ -90,4 +90,8 @@ public class SimulationRunner implements CommandLineRunner {
         return ok ? "OK" : "MISMATCH balance=" + actual + "/" + expected + " negative=" + negative
                            + " successRows=" + successRows + " requestRows=" + requestRows;
     }
+    private BigDecimal money(String sql) {
+        BigDecimal v = jdbc.queryForObject(sql, BigDecimal.class);
+        return v == null ? BigDecimal.ZERO : v;
+    }
 }
