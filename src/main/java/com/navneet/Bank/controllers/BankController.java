@@ -1,5 +1,6 @@
 package com.navneet.Bank.controllers;
 
+import com.navneet.Bank.dto.TxnRequest;
 import com.navneet.Bank.services.AccountService;
 import com.navneet.Bank.simulation.DbSampler;
 import org.springframework.http.ResponseEntity;
@@ -7,6 +8,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+
+import static com.navneet.Bank.entities.ErrorCategory.*;
+import static com.navneet.Bank.entities.TransactionStatus.*;
 
 @RestController
 @RequestMapping("/api")
@@ -75,5 +80,28 @@ public class BankController {
     public DbSampler.Summary summary() {
         return queries.summary();
     }
-
+    private static String idOrNew(String given) {
+        if (given == null || given.isBlank()) {
+            return "S" + Long.toString(System.currentTimeMillis(), 36)
+                    + Integer.toString(ThreadLocalRandom.current().nextInt(1_679_616), 36);
+        }
+        String id = given.trim();
+        if (id.length() > MAX_ID_LENGTH) {
+            throw new IllegalArgumentException("transactionId must be at most 20 characters");
+        }
+        return id;
+    }
+    private static ResponseEntity<TxnRequest> respond(TxnRequest r) {
+        int code = switch (r.status()) {
+            case SUCCESS -> 201;
+            case FAILED -> 500;
+            case REJECTED -> switch (r.category()) {
+                case ACCOUNT_NOT_FOUND -> 404;
+                case DUPLICATE_TRANSACTION -> 409;
+                case INVALID_TRANSACTION -> 400;
+                default -> 422;      // insufficient balance, inactive account
+            };
+        };
+        return ResponseEntity.status(code).body(r);
+    }
 }
