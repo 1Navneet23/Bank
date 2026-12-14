@@ -36,4 +36,19 @@ public class BankController {
     public List<TxnView> history(@PathVariable UUID id) {
         return queries.history(id);
     }
+    @PostMapping("/accounts/{id}/deposit")
+    public ResponseEntity<TxnResult> deposit(@PathVariable UUID id, @RequestBody Money body) {
+        return respond(accountService.deposit(idOrNew(body.transactionId()), id, body.amount()));
+    }
+
+    @PostMapping("/accounts/{id}/withdraw")
+    public ResponseEntity<TxnResult> withdraw(@PathVariable UUID id, @RequestBody Money body) {
+        return respond(accountService.withdraw(idOrNew(body.transactionId()), id, body.amount()));
+    }
+
+    @PostMapping("/accounts/{id}/transfer")
+    public ResponseEntity<TxnResult> transfer(@PathVariable UUID id, @RequestBody Transfer body) {
+        return respond(accountService.transfer(idOrNew(body.transactionId()), id,
+                body.toAccountId(), body.amount()));
+    }
 }
