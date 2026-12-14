@@ -1,6 +1,7 @@
 package com.navneet.Bank.controllers;
 
 import com.navneet.Bank.services.AccountService;
+import com.navneet.Bank.simulation.DbSampler;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -51,4 +52,28 @@ public class BankController {
         return respond(accountService.transfer(idOrNew(body.transactionId()), id,
                 body.toAccountId(), body.amount()));
     }
+    @PatchMapping("/accounts/{id}/status")
+    public AccountView changeStatus(@PathVariable UUID id, @RequestBody StatusChange body) {
+        if (body.status() == null) {
+            throw new IllegalArgumentException("Status is required");
+        }
+        accountService.changeStatus(id, body.status());
+        return queries.account(id);
+    }
+
+    @GetMapping("/admin/accounts")
+    public List<AccountView> allAccounts(@RequestParam(defaultValue = "0") int page) {
+        return queries.allAccounts(page);
+    }
+
+    @GetMapping("/admin/problems")
+    public List<ProblemView> problems() {
+        return queries.recentProblems();
+    }
+
+    @GetMapping("/admin/summary")
+    public DbSampler.Summary summary() {
+        return queries.summary();
+    }
+
 }
