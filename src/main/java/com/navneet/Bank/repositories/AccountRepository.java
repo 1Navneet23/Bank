@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 public interface AccountRepository extends JpaRepository<Account,UUID> {
@@ -20,4 +21,5 @@ public interface AccountRepository extends JpaRepository<Account,UUID> {
 
     @Query("select coalesce(sum(a.balance),0)from Account a")
     BigDecimal sumAllBalances();
+    List<Account> findByCustomerId(Long customerId);
 }
