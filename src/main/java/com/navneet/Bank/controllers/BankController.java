@@ -1,33 +1,37 @@
 package com.navneet.Bank.controllers;
 
-import com.navneet.Bank.dto.TxnRequest;
+import com.navneet.Bank.dto.Api.*;
+import com.navneet.Bank.dto.TxnResult;
 import com.navneet.Bank.services.AccountService;
-import com.navneet.Bank.simulation.DbSampler;
+import com.navneet.Bank.services.QueryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-import static com.navneet.Bank.entities.ErrorCategory.*;
-import static com.navneet.Bank.entities.TransactionStatus.*;
-
 @RestController
 @RequestMapping("/api")
 public class BankController {
-    private static final int MAX_ID_LENGTH=20;
+
+    private static final int MAX_ID_LENGTH = 20;
+
     private final AccountService accountService;
     private final QueryService queries;
-    public BankController(AccountService accountService, QueryService queries){
-        this.accountService=accountService;
-        this.queries=queries;
+
+    public BankController(AccountService accountService, QueryService queries) {
+        this.accountService = accountService;
+        this.queries = queries;
     }
+
     @PostMapping("/accounts")
-    public ResponseEntity<Map<String, UUID>>open(@RequestBody CreateAccount body){
-        UUID id=accountService.openAccount(body.name()==null?null:body.name().trim(),body.contact());
+    public ResponseEntity<Map<String, UUID>> open(@RequestBody CreateAccount body) {
+        UUID id = accountService.openAccount(body.name() == null ? null : body.name().trim(), body.contact());
         return ResponseEntity.status(201).body(Map.of("accountId", id));
     }
+
     @GetMapping("/accounts/{id}")
     public AccountView account(@PathVariable UUID id) {
         return queries.account(id);
@@ -42,6 +46,7 @@ public class BankController {
     public List<TxnView> history(@PathVariable UUID id) {
         return queries.history(id);
     }
+
     @PostMapping("/accounts/{id}/deposit")
     public ResponseEntity<TxnResult> deposit(@PathVariable UUID id, @RequestBody Money body) {
         return respond(accountService.deposit(idOrNew(body.transactionId()), id, body.amount()));
@@ -57,6 +62,7 @@ public class BankController {
         return respond(accountService.transfer(idOrNew(body.transactionId()), id,
                 body.toAccountId(), body.amount()));
     }
+
     @PatchMapping("/accounts/{id}/status")
     public AccountView changeStatus(@PathVariable UUID id, @RequestBody StatusChange body) {
         if (body.status() == null) {
@@ -77,9 +83,10 @@ public class BankController {
     }
 
     @GetMapping("/admin/summary")
-    public DbSampler.Summary summary() {
+    public Summary summary() {
         return queries.summary();
     }
+
     private static String idOrNew(String given) {
         if (given == null || given.isBlank()) {
             return "S" + Long.toString(System.currentTimeMillis(), 36)
@@ -91,7 +98,8 @@ public class BankController {
         }
         return id;
     }
-    private static ResponseEntity<TxnRequest> respond(TxnRequest r) {
+
+     private static ResponseEntity<TxnResult> respond(TxnResult r) {
         int code = switch (r.status()) {
             case SUCCESS -> 201;
             case FAILED -> 500;
@@ -99,7 +107,7 @@ public class BankController {
                 case ACCOUNT_NOT_FOUND -> 404;
                 case DUPLICATE_TRANSACTION -> 409;
                 case INVALID_TRANSACTION -> 400;
-                default -> 422;      // insufficient balance, inactive account
+                default -> 422;
             };
         };
         return ResponseEntity.status(code).body(r);
