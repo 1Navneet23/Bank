@@ -1,128 +1,128 @@
-<!--<!DOCTYPE html>-->
-<!--<html lang="en">-->
-<!--<head>-->
-<!--    <meta charset="UTF-8">-->
-<!--    <meta name="viewport" content="width=device-width, initial-scale=1">-->
-<!--    <title>Simple Bank - Customer</title>-->
-<!--    <link rel="stylesheet" href="style.css">-->
-<!--</head>-->
-<!--<body>-->
-<!--<header>🏦 Simple Bank</header>-->
-<!--<nav>-->
-<!--    <a href="customer.html" class="on">Customer</a>-->
-<!--    <a href="admin.html">Admin</a>-->
-<!--</nav>-->
-<!--<div id="msg"></div>-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Simple Bank - Customer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>🏦 Simple Bank</header>
+<nav>
+    <a href="customer.html" class="on">Customer</a>
+    <a href="admin.html">Admin</a>
+</nav>
+<div id="msg"></div>
 
-<!--<div class="box">-->
-<!--    <h3>Find my accounts</h3>-->
-<!--    <input id="phone" placeholder="10-digit mobile number" maxlength="10">-->
-<!--    <button class="primary" onclick="findAccounts()">Find</button>-->
-<!--    <table><tbody id="accounts"></tbody></table>-->
-<!--</div>-->
+<div class="box">
+    <h3>Find my accounts</h3>
+    <input id="phone" placeholder="10-digit mobile number" maxlength="10">
+    <button class="primary" onclick="findAccounts()">Find</button>
+    <table><tbody id="accounts"></tbody></table>
+</div>
 
-<!--<div class="box">-->
-<!--    <h3>New customer</h3>-->
-<!--    <input id="newName" placeholder="Name">-->
-<!--    <input id="newPhone" placeholder="10-digit mobile number" maxlength="10">-->
-<!--    <button class="primary" onclick="openAccount()">Open account</button>-->
-<!--</div>-->
+<div class="box">
+    <h3>New customer</h3>
+    <input id="newName" placeholder="Name">
+    <input id="newPhone" placeholder="10-digit mobile number" maxlength="10">
+    <button class="primary" onclick="openAccount()">Open account</button>
+</div>
 
-<!--<div class="box" id="actions" style="display:none">-->
-<!--    <div id="accInfo"></div>-->
-<!--    <br>-->
-<!--    Amount <input id="amt" type="number" min="0.01" step="0.01" style="width:120px">-->
-<!--    <button class="green" onclick="doMoney('deposit')">Deposit</button>-->
-<!--    <button class="red" onclick="doMoney('withdraw')">Withdraw</button>-->
-<!--    <br>-->
-<!--    Transfer to account id <input id="to" style="width:310px" placeholder="paste the other account id">-->
-<!--    <button class="blue" onclick="doMoney('transfer')">Transfer</button>-->
-<!--    <br><small>Transfer uses the amount above.</small>-->
-<!--    <h4>Recent transactions</h4>-->
-<!--    <table>-->
-<!--        <thead><tr><th>Time</th><th>Type</th><th>Amount</th><th>Status</th><th>From</th><th>To</th></tr></thead>-->
-<!--        <tbody id="history"></tbody>-->
-<!--    </table>-->
-<!--</div>-->
+<div class="box" id="actions" style="display:none">
+    <div id="accInfo"></div>
+    <br>
+    Amount <input id="amt" type="number" min="0.01" step="0.01" style="width:120px">
+    <button class="green" onclick="doMoney('deposit')">Deposit</button>
+    <button class="red" onclick="doMoney('withdraw')">Withdraw</button>
+    <br>
+    Transfer to account id <input id="to" style="width:310px" placeholder="paste the other account id">
+    <button class="blue" onclick="doMoney('transfer')">Transfer</button>
+    <br><small>Transfer uses the amount above.</small>
+    <h4>Recent transactions</h4>
+    <table>
+        <thead><tr><th>Time</th><th>Type</th><th>Amount</th><th>Status</th><th>From</th><th>To</th></tr></thead>
+        <tbody id="history"></tbody>
+    </table>
+</div>
 
-<!--<script src="common.js"></script>-->
-<!--<script>-->
-<!--    let accountId = null;-->
+<script src="common.js"></script>
+<script>
+    let accountId = null;
 
-<!--    async function loadList(quiet) {-->
-<!--        const phone = $('phone').value.trim();-->
-<!--        const r = await call('GET', '/api/accounts/by-contact/' + encodeURIComponent(phone));-->
-<!--        if (!r.ok) {-->
-<!--            if (!quiet) show(why(r), false);-->
-<!--            $('accounts').innerHTML = '';-->
-<!--            return;-->
-<!--        }-->
-<!--        if (!quiet) show('', true);-->
-<!--        $('accounts').innerHTML = r.data.map(a =>-->
-<!--            `<tr class="acc" onclick="pick('${esc(a.id)}')">-->
-<!--       <td><b>${esc(a.customerName)}</b></td><td>${esc(a.id)}</td>-->
-<!--       <td>₹${money(a.balance)}</td><td>${badge(a.status)}</td></tr>`).join('');-->
-<!--    }-->
-<!--    const findAccounts = () => loadList(false);-->
+    async function loadList(quiet) {
+        const phone = $('phone').value.trim();
+        const r = await call('GET', '/api/accounts/by-contact/' + encodeURIComponent(phone));
+        if (!r.ok) {
+            if (!quiet) show(why(r), false);
+            $('accounts').innerHTML = '';
+            return;
+        }
+        if (!quiet) show('', true);
+        $('accounts').innerHTML = r.data.map(a =>
+            `<tr class="acc" onclick="pick('${esc(a.id)}')">
+       <td><b>${esc(a.customerName)}</b></td><td>${esc(a.id)}</td>
+       <td>₹${money(a.balance)}</td><td>${badge(a.status)}</td></tr>`).join('');
+    }
+    const findAccounts = () => loadList(false);
 
-<!--    async function openAccount() {-->
-<!--        const r = await call('POST', '/api/accounts',-->
-<!--            {name: $('newName').value.trim(), contact: $('newPhone').value.trim()});-->
-<!--        if (!r.ok) { show(why(r), false); return; }-->
-<!--        show('Account opened. Account id: ' + r.data.accountId, true);-->
-<!--        $('phone').value = $('newPhone').value.trim();-->
-<!--        await loadList(true);-->
-<!--        pick(r.data.accountId);-->
-<!--    }-->
+    async function openAccount() {
+        const r = await call('POST', '/api/accounts',
+            {name: $('newName').value.trim(), contact: $('newPhone').value.trim()});
+        if (!r.ok) { show(why(r), false); return; }
+        show('Account opened. Account id: ' + r.data.accountId, true);
+        $('phone').value = $('newPhone').value.trim();
+        await loadList(true);
+        pick(r.data.accountId);
+    }
 
-<!--    function pick(id) {-->
-<!--        accountId = id;-->
-<!--        $('actions').style.display = 'block';-->
-<!--        refreshAccount();-->
-<!--        loadHistory();-->
-<!--    }-->
+    function pick(id) {
+        accountId = id;
+        $('actions').style.display = 'block';
+        refreshAccount();
+        loadHistory();
+    }
 
-<!--    async function refreshAccount() {-->
-<!--        const r = await call('GET', '/api/accounts/' + accountId);-->
-<!--        if (!r.ok) { show(why(r), false); return; }-->
-<!--        $('accInfo').innerHTML =-->
-<!--            `<div class="who">${esc(r.data.customerName)} ${badge(r.data.status)}</div>-->
-<!--     <div class="balance">₹${money(r.data.balance)}</div>-->
-<!--     <small>Account id: ${esc(r.data.id)}</small>`;-->
-<!--    }-->
+    async function refreshAccount() {
+        const r = await call('GET', '/api/accounts/' + accountId);
+        if (!r.ok) { show(why(r), false); return; }
+        $('accInfo').innerHTML =
+            `<div class="who">${esc(r.data.customerName)} ${badge(r.data.status)}</div>
+     <div class="balance">₹${money(r.data.balance)}</div>
+     <small>Account id: ${esc(r.data.id)}</small>`;
+    }
 
-<!--    async function loadHistory() {-->
-<!--        const r = await call('GET', `/api/accounts/${accountId}/transactions`);-->
-<!--        if (!r.ok) return;-->
-<!--        $('history').innerHTML = r.data.length ? r.data.map(t =>-->
-<!--                `<tr><td>${esc(new Date(t.createdAt).toLocaleString())}</td><td>${esc(t.type)}</td>-->
-<!--     <td>₹${money(t.amount)}</td><td>${badge(t.status)}</td>-->
-<!--     <td>${esc(short(t.source))}</td><td>${esc(short(t.destination))}</td></tr>`).join('')-->
-<!--            : '<tr><td colspan="6">No transactions yet</td></tr>';-->
-<!--    }-->
+    async function loadHistory() {
+        const r = await call('GET', `/api/accounts/${accountId}/transactions`);
+        if (!r.ok) return;
+        $('history').innerHTML = r.data.length ? r.data.map(t =>
+                `<tr><td>${esc(new Date(t.createdAt).toLocaleString())}</td><td>${esc(t.type)}</td>
+     <td>₹${money(t.amount)}</td><td>${badge(t.status)}</td>
+     <td>${esc(short(t.source))}</td><td>${esc(short(t.destination))}</td></tr>`).join('')
+            : '<tr><td colspan="6">No transactions yet</td></tr>';
+    }
 
-<!--    async function doMoney(op) {-->
-<!--        const amount = Number($('amt').value);-->
-<!--        if (!(amount > 0)) { show('Enter an amount greater than 0', false); return; }-->
-<!--        const body = {transactionId: newId(), amount};-->
-<!--        if (op === 'transfer') {-->
-<!--            body.toAccountId = $('to').value.trim();-->
-<!--            if (!body.toAccountId) { show('Enter the account id to transfer to', false); return; }-->
-<!--        }-->
-<!--        const buttons = document.querySelectorAll('#actions button');-->
-<!--        buttons.forEach(b => b.disabled = true);          // one click sends one request-->
-<!--        const r = await call('POST', `/api/accounts/${accountId}/${op}`, body);-->
-<!--        buttons.forEach(b => b.disabled = false);-->
+    async function doMoney(op) {
+        const amount = Number($('amt').value);
+        if (!(amount > 0)) { show('Enter an amount greater than 0', false); return; }
+        const body = {transactionId: newId(), amount};
+        if (op === 'transfer') {
+            body.toAccountId = $('to').value.trim();
+            if (!body.toAccountId) { show('Enter the account id to transfer to', false); return; }
+        }
+        const buttons = document.querySelectorAll('#actions button');
+        buttons.forEach(b => b.disabled = true);          // one click sends one request
+        const r = await call('POST', `/api/accounts/${accountId}/${op}`, body);
+        buttons.forEach(b => b.disabled = false);
 
-<!--        if (r.data && r.data.status === 'SUCCESS') {-->
-<!--            show(`${op} successful (transaction ${r.data.transactionId})`, true);-->
-<!--        } else {-->
-<!--            show(`${(r.data && r.data.status) || 'ERROR'}: ${why(r)}`, false);-->
-<!--        }-->
-<!--        refreshAccount();-->
-<!--        loadHistory();-->
-<!--        loadList(true);-->
-<!--    }-->
-<!--</script>-->
-<!--</body>-->
-<!--</html>-->
+        if (r.data && r.data.status === 'SUCCESS') {
+            show(`${op} successful (transaction ${r.data.transactionId})`, true);
+        } else {
+            show(`${(r.data && r.data.status) || 'ERROR'}: ${why(r)}`, false);
+        }
+        refreshAccount();
+        loadHistory();
+        loadList(true);
+    }
+</script>
+</body>
+</html>
