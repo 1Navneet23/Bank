@@ -103,7 +103,7 @@
 
     async function doMoney(op) {
         const amount = Number($('amt').value);
-        if (!(amount > 0)) { show('Enter an amount greater than 0', false); return; }
+        if (Number.isNaN(amount)) { show('Enter an amount', false); return; }
         const body = {transactionId: newId(), amount};
         if (op === 'transfer') {
             body.toAccountId = $('to').value.trim();
