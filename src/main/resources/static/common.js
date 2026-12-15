@@ -12,6 +12,7 @@ function show(text, ok) {
     const m = $('msg');
     m.textContent = text;
     m.className = text ? (ok ? 'ok' : 'err') : '';
+    if (text) m.scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
 
 async function call(method, url, body) {
