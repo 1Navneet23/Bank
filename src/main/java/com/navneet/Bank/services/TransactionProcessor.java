@@ -1,6 +1,7 @@
 package com.navneet.Bank.services;
 
 import com.navneet.Bank.dto.TxnRequest;
+import com.navneet.Bank.dto.TxnResult;
 import com.navneet.Bank.entities.ErrorCategory;
 import com.navneet.Bank.entities.TransactionRequest;
 import com.navneet.Bank.entities.TransactionStatus;
@@ -14,14 +15,17 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+
 @Service
 public class TransactionProcessor {
     private static final BigDecimal MAX = new BigDecimal("9999999999999.99");
+    private static final String SYSTEM_MESSAGE = "Unexpected system error";
 
     private final TransactionService service;
     private final FailureRecorder recorder;
     private final RequestLogService requestLog;
-    private final static Logger log =LoggerFactory.getLogger(TransactionProcessor.class);
+    private final static Logger log = LoggerFactory.getLogger(TransactionProcessor.class);
+
     public TransactionProcessor(TransactionService service, FailureRecorder recorder,
                                 RequestLogService requestLog) {
         this.service = service;
@@ -29,32 +33,40 @@ public class TransactionProcessor {
         this.requestLog = requestLog;
     }
 
-    public TransactionStatus process(TxnRequest r) {
+     public TransactionStatus process(TxnRequest r) {
+        return handle(r).status();
+    }
+
+    public TxnResult handle(TxnRequest r) {
         long start = System.nanoTime();
-        MDC.put("txnId",String.valueOf(r.transactionId()));
+        MDC.put("txnId", String.valueOf(r.transactionId()));
         try {
-            log.debug("event=START op={} source={} destination={}",r.type(), LogMask.account(r.sourceId()),LogMask.account(r.destinationId()));
+            log.debug("event=START op={} source={} destination={}", r.type(),
+                    LogMask.account(r.sourceId()), LogMask.account(r.destinationId()));
             service.execute(r);
-            log.info("event=RESULT status=SUCCESS op={} source={} destination={} amount={} duration={}",r.type(),LogMask.account(r.sourceId()),LogMask.account(r.destinationId()),r.amount(),(System.nanoTime()-start)/1_000_000);
-            return TransactionStatus.SUCCESS;
+            log.info("event=RESULT status=SUCCESS op={} source={} destination={} amount={} durationMs={}",
+                    r.type(), LogMask.account(r.sourceId()), LogMask.account(r.destinationId()),
+                    r.amount(), (System.nanoTime() - start) / 1_000_000);
+            return new TxnResult(r.transactionId(), TransactionStatus.SUCCESS, null, null);
         } catch (SystemFailureException e) {
-            fail(r, TransactionStatus.FAILED, e.getErrorCategory(), e.getMessage(), start,e);
-            return TransactionStatus.FAILED;
+            fail(r, TransactionStatus.FAILED, e.getErrorCategory(), e.getMessage(), start, e);
+            return new TxnResult(r.transactionId(), TransactionStatus.FAILED,
+                    e.getErrorCategory(), SYSTEM_MESSAGE);
         } catch (BankException e) {
-            fail(r, TransactionStatus.REJECTED, e.getErrorCategory(), e.getMessage(), start,null);
-            return TransactionStatus.REJECTED;
+            fail(r, TransactionStatus.REJECTED, e.getErrorCategory(), e.getMessage(), start, null);
+            return new TxnResult(r.transactionId(), TransactionStatus.REJECTED,
+                    e.getErrorCategory(), e.getMessage());
         } catch (RuntimeException e) {
-            fail(r, TransactionStatus.FAILED, ErrorCategory.SYSTEM_FAILURE,
-                    "Unexpected system error", start,e);
-            return TransactionStatus.FAILED;
-        }
-        finally {
+            fail(r, TransactionStatus.FAILED, ErrorCategory.SYSTEM_FAILURE, SYSTEM_MESSAGE, start, e);
+            return new TxnResult(r.transactionId(), TransactionStatus.FAILED,
+                    ErrorCategory.SYSTEM_FAILURE, SYSTEM_MESSAGE);
+        } finally {
             MDC.clear();
         }
     }
 
     private void fail(TxnRequest r, TransactionStatus status, ErrorCategory category,
-                      String reason, long start,Throwable cause) {
+                      String reason, long start, Throwable cause) {
         long duration = (System.nanoTime() - start) / 1_000_000;
         if (reason != null && reason.length() > 255) {
             reason = reason.substring(0, 255);
@@ -71,8 +83,7 @@ public class TransactionProcessor {
         try {
             requestLog.record(row(r, status, category, reason));   // own transaction
         } catch (RuntimeException e) {
-            log.error("event=BOOKKEEPING_FAILED target=transaction_request",e);
-
+            log.error("event=BOOKKEEPING_FAILED target=transaction_request", e);
         }
         try {
             recorder.record(r, status, category, reason, duration);
