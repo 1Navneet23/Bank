@@ -1,0 +1,91 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="en">-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <meta name="viewport" content="width=device-width, initial-scale=1">-->
+<!--    <title>Simple Bank - Admin</title>-->
+<!--    <link rel="stylesheet" href="style.css">-->
+<!--</head>-->
+<!--<body>-->
+<!--<header>🏦 Simple Bank</header>-->
+<!--<nav>-->
+<!--    <a href="customer.html">Customer</a>-->
+<!--    <a href="admin.html" class="on">Admin</a>-->
+<!--</nav>-->
+<!--<div id="msg"></div>-->
+
+<!--<div class="bar"><button class="primary" onclick="loadAdmin()">Refresh</button></div>-->
+<!--<div class="box" id="summary">Loading...</div>-->
+
+<!--<div class="box">-->
+<!--    <h3>Accounts</h3>-->
+<!--    <table>-->
+<!--        <thead><tr><th>Account id</th><th>Name</th><th>Balance</th><th>Status</th><th></th></tr></thead>-->
+<!--        <tbody id="allAccounts"></tbody>-->
+<!--    </table>-->
+<!--    <br>-->
+<!--    <button onclick="movePage(-1)">Previous</button>-->
+<!--    <span id="pageNo">Page 1</span>-->
+<!--    <button onclick="movePage(1)">Next</button>-->
+<!--</div>-->
+
+<!--<div class="box">-->
+<!--    <h3>Recent rejected / failed requests</h3>-->
+<!--    <table>-->
+<!--        <thead><tr><th>Time</th><th>Id</th><th>Type</th><th>Outcome</th><th>Category</th><th>Reason</th></tr></thead>-->
+<!--        <tbody id="problems"></tbody>-->
+<!--    </table>-->
+<!--</div>-->
+
+<!--<script src="common.js"></script>-->
+<!--<script>-->
+<!--    let page = 0;-->
+
+<!--    const tile = (label, value) =>-->
+<!--        `<div class="tile"><div class="num">${value}</div><div class="lbl">${esc(label)}</div></div>`;-->
+
+<!--    async function loadAdmin() {-->
+<!--        const [s, a, p] = await Promise.all([-->
+<!--            call('GET', '/api/admin/summary'),-->
+<!--            call('GET', '/api/admin/accounts?page=' + page),-->
+<!--            call('GET', '/api/admin/problems')]);-->
+<!--        if (!s.ok) { show(why(s), false); return; }-->
+
+<!--        const cats = Object.entries(s.data.problemsByCategory)-->
+<!--            .map(([k, v]) => `${esc(k)}: <b>${v}</b>`).join(' · ') || 'none';-->
+<!--        $('summary').innerHTML =-->
+<!--            '<div class="tiles">' +-->
+<!--            tile('Accounts', s.data.accounts) +-->
+<!--            tile('Total balance', '₹' + money(s.data.totalBalance)) +-->
+<!--            Object.entries(s.data.requestsByOutcome).map(([k, v]) => tile(k, v)).join('') +-->
+<!--            '</div>' +-->
+<!--            `<small>Problems by category: ${cats}</small>`;-->
+
+<!--        $('pageNo').textContent = 'Page ' + (page + 1);-->
+<!--        $('allAccounts').innerHTML = a.ok ? a.data.map(x =>-->
+<!--            `<tr><td>${esc(x.id)}</td><td><b>${esc(x.customerName)}</b></td><td>₹${money(x.balance)}</td>-->
+<!--     <td>${badge(x.status)}</td>-->
+<!--     <td><button onclick="setStatus('${esc(x.id)}','${x.status === 'ACTIVE' ? 'FROZEN' : 'ACTIVE'}')">-->
+<!--       ${x.status === 'ACTIVE' ? 'Freeze' : 'Activate'}</button></td></tr>`).join('') : '';-->
+
+<!--        $('problems').innerHTML = p.ok ? p.data.map(x =>-->
+<!--            `<tr><td>${esc(new Date(x.receivedAt).toLocaleString())}</td><td>${esc(x.transactionId)}</td>-->
+<!--     <td>${esc(x.type)}</td><td>${badge(x.outcome)}</td><td>${esc(x.category)}</td>-->
+<!--     <td>${esc(x.reason)}</td></tr>`).join('') : '';-->
+<!--    }-->
+
+<!--    function movePage(d) {-->
+<!--        page = Math.max(0, page + d);-->
+<!--        loadAdmin();-->
+<!--    }-->
+
+<!--    async function setStatus(id, status) {-->
+<!--        const r = await call('PATCH', `/api/accounts/${id}/status`, {status});-->
+<!--        show(r.ok ? 'Account is now ' + status : why(r), r.ok);-->
+<!--        loadAdmin();-->
+<!--    }-->
+
+<!--    loadAdmin();-->
+<!--</script>-->
+<!--</body>-->
+<!--</html>-->
