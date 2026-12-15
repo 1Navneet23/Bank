@@ -1,4 +1,10 @@
 package com.navneet.Bank.dto;
 
-public class TxnResult {
-}
+
+
+import com.navneet.Bank.entities.ErrorCategory;
+import com.navneet.Bank.entities.TransactionStatus;
+
+
+public record TxnResult(String transactionId, TransactionStatus status,
+                        ErrorCategory category, String reason) {}
