@@ -8,7 +8,7 @@ import com.navneet.Bank.repositories.AccountRepository;
 import com.navneet.Bank.repositories.CustomerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.navneet.Bank.dto.TxnResult;
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -29,6 +29,7 @@ public class AccountService {
 
     @Transactional
     public UUID openAccount(String name, String contact) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Name is required");
         if (contact == null || !contact.matches("[6-9][0-9]{9}"))
             throw new IllegalArgumentException("Contact must be a 10-digit mobile number");
         Customer c = new Customer();
@@ -52,24 +53,24 @@ public class AccountService {
 
     @Transactional
     public void changeStatus(UUID accountId, AccountStatus status) {
-        Account a = accounts.findByIdForUpdate(accountId)   // locks, so it can't race a withdrawal
+        Account a = accounts.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new AccountNotFoundException("Account not found"));
         a.setStatus(status);
     }
 
-    public TransactionStatus deposit(String transactionId, UUID accountId, BigDecimal amount) {
-        return processor.process(new TxnRequest(transactionId, TransactionType.DEPOSIT,
+    public TxnResult deposit(String transactionId, UUID accountId, BigDecimal amount) {
+        return processor.handle(new TxnRequest(transactionId, TransactionType.DEPOSIT,
                 null, accountId, amount));
     }
 
-    public TransactionStatus withdraw(String transactionId, UUID accountId, BigDecimal amount) {
-        return processor.process(new TxnRequest(transactionId, TransactionType.WITHDRAWAL,
+    public TxnResult withdraw(String transactionId, UUID accountId, BigDecimal amount) {
+        return processor.handle(new TxnRequest(transactionId, TransactionType.WITHDRAWAL,
                 accountId, null, amount));
     }
 
-    public TransactionStatus transfer(String transactionId, UUID fromAccountId, UUID toAccountId,
-                                      BigDecimal amount) {
-        return processor.process(new TxnRequest(transactionId, TransactionType.TRANSFER,
+    public TxnResult transfer(String transactionId, UUID fromAccountId, UUID toAccountId,
+                              BigDecimal amount) {
+        return processor.handle(new TxnRequest(transactionId, TransactionType.TRANSFER,
                 fromAccountId, toAccountId, amount));
     }
 }
