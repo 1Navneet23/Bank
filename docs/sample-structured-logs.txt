@@ -1,0 +1,9 @@
+2026-12-15T17:40:09.882 level=INFO  thread=main txnId=- logger=c.n.B.BankApplication Starting BankApplication using Java 22.0.1 with PID 34124 (D:\bankAssingmnet\Bank\target\classes started by navne in D:\bankAssingmnet\Bank)
+2026-12-15T17:40:09.887 level=INFO  thread=main txnId=- logger=c.n.B.BankApplication No active profile set, falling back to 1 default profile: "default"
+2026-12-15T17:40:22.073 level=INFO  thread=main txnId=- logger=c.n.B.BankApplication Started BankApplication in 13.405 seconds (process running for 14.111)
+2026-12-15T17:50:08.005 level=INFO  thread=main txnId=- logger=c.n.B.BankApplication Starting BankApplication using Java 22.0.1 with PID 23888 (D:\bankAssingmnet\Bank\target\classes started by navne in D:\bankAssingmnet\Bank)
+2026-12-15T17:50:08.007 level=INFO  thread=main txnId=- logger=c.n.B.BankApplication No active profile set, falling back to 1 default profile: "default"
+2026-12-15T17:50:15.356 level=INFO  thread=main txnId=- logger=c.n.B.BankApplication Started BankApplication in 8.127 seconds (process running for 8.561)
+2026-12-15T17:51:41.065 level=INFO  thread=http-nio-8081-exec-5 txnId=Tmxoo80zr6zva logger=c.n.B.s.TransactionProcessor event=RESULT status=SUCCESS op=DEPOSIT source=- destination=****67c7 amount=2000 durationMs=211
+2026-12-15T17:57:03.885 level=WARN  thread=http-nio-8081-exec-5 txnId=Tmxooeyb7f1r5 logger=c.n.B.s.TransactionProcessor event=RESULT status=REJECTED category=INVALID_TRANSACTION op=DEPOSIT source=- destination=****67c7 reason="Amount must be greater than zero" durationMs=18
+2026-12-15T19:01:54.146 level=WARN  thread=HikariPool-1:housekeeper txnId=- logger=c.z.h.p.HikariPool HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m42s648ms161µs600ns).
