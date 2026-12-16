@@ -6,7 +6,7 @@ import com.navneet.Bank.services.AccountService;
 import com.navneet.Bank.services.QueryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import com.navneet.Bank.services.AuthService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,15 +20,23 @@ public class BankController {
 
     private final AccountService accountService;
     private final QueryService queries;
-
-    public BankController(AccountService accountService, QueryService queries) {
+    private final AuthService authService;
+    public BankController(AccountService accountService, QueryService queries,AuthService authService) {
         this.accountService = accountService;
         this.queries = queries;
+        this.authService=authService;
     }
 
     @PostMapping("/accounts")
     public ResponseEntity<Map<String, UUID>> open(@RequestBody CreateAccount body) {
         UUID id = accountService.openAccount(body.name() == null ? null : body.name().trim(), body.contact());
+        return ResponseEntity.status(201).body(Map.of("accountId", id));
+    }
+    @PostMapping("/auth/register")
+    public ResponseEntity<Map<String, UUID>> register(@RequestBody Register body) {
+        UUID id = authService.register(
+                body.name() == null ? null : body.name().trim(), body.contact(),
+                body.username() == null ? null : body.username().trim(), body.password());
         return ResponseEntity.status(201).body(Map.of("accountId", id));
     }
 
