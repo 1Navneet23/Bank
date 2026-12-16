@@ -21,7 +21,7 @@ public final class Api {
     public record Transfer(String transactionId, UUID toAccountId, BigDecimal amount) {}
     public record StatusChange(AccountStatus status) {}
 
-    // responses
+
     public record AccountView(UUID id, Long customerId, String customerName,
                               BigDecimal balance, AccountStatus status) {}
     public record TxnView(String transactionId, TransactionType type, BigDecimal amount,
@@ -33,4 +33,5 @@ public final class Api {
     public record Summary(long accounts, BigDecimal totalBalance,
                           Map<String, Long> requestsByOutcome, Map<String, Long> problemsByCategory) {}
     public record ErrorBody(String error, String message) {}
+    public record Register(String name, String contact, String username, String password) {}
 }
