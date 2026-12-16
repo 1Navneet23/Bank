@@ -15,7 +15,6 @@ import java.util.UUID;
 public final class Api {
     private Api() {}
 
-    // requests
     public record CreateAccount(String name, String contact) {}
     public record Money(String transactionId, BigDecimal amount) {}
     public record Transfer(String transactionId, UUID toAccountId, BigDecimal amount) {}
