@@ -33,4 +33,6 @@ public final class Api {
                           Map<String, Long> requestsByOutcome, Map<String, Long> problemsByCategory) {}
     public record ErrorBody(String error, String message) {}
     public record Register(String name, String contact, String username, String password) {}
+    public record Login(String username, String password) {}
+    public record Token(String token, String role) {}
 }
