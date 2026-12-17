@@ -9,7 +9,15 @@ import com.navneet.Bank.repositories.AppUserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.navneet.Bank.dto.Api.Token;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Service
@@ -18,13 +26,14 @@ public class AuthService{
     private final AccountRepository accounts;
     private final AppUserRepository users;
     private final PasswordEncoder encoder;
-
+    private final JwtEncoder jwtEncoder;
     public AuthService(AccountService accountService, AccountRepository accounts,
-                       AppUserRepository users, PasswordEncoder encoder) {
+                       AppUserRepository users, PasswordEncoder encoder,JwtEncoder jwtEncoder) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.users = users;
         this.encoder = encoder;
+        this.jwtEncoder=jwtEncoder;
     }
     @Transactional
     public UUID register(String name,String contact,String username,String password){
@@ -46,5 +55,24 @@ public class AuthService{
         user.setCustomer(customer);
         users.save(user);
         return accountId;
+    }
+    @Transactional(readOnly = true)
+    public Token login(String username, String password) {
+        AppUser user = users.findByUsername(username == null ? "" : username.trim()).orElse(null);
+        if (user == null || password == null || !encoder.matches(password, user.getPassword())) {
+            throw new BadCredentialsException("Wrong username or password");
+        }
+        Instant now = Instant.now();
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
+                .subject(user.getUsername())
+                .issuedAt(now)
+                .expiresAt(now.plus(1, ChronoUnit.HOURS))
+                .claim("role", user.getRole().name());
+        if (user.getCustomer() != null) {
+            claims.claim("customerId", user.getCustomer().getId());
+        }
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims.build())).getTokenValue();
+        return new Token(token, user.getRole().name());
     }
 }
