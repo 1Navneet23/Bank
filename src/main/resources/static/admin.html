@@ -9,8 +9,10 @@
 <body>
 <header>🏦 Simple Bank</header>
 <nav>
-    <a href="customer.html">Customer</a>
-    <a href="admin.html" class="on">Admin</a>
+    <a href="customer.html" id="customerLink">My accounts</a>
+    <a href="admin.html" id="adminLink" class="on">Admin</a>
+    <span class="spacer"></span>
+    <span id="who"></span>
 </nav>
 <div id="msg"></div>
 
@@ -85,7 +87,10 @@
         loadAdmin();
     }
 
-    loadAdmin();
+    if (requireLogin('ADMIN')) {
+        initHeader();
+        loadAdmin();
+    }
 </script>
 </body>
 </html>
