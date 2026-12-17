@@ -5,6 +5,7 @@ import com.navneet.Bank.exceptions.AccountNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -36,5 +37,14 @@ public class ApiExceptionHandler {
     public ResponseEntity<Api.ErrorBody> conflict(DataIntegrityViolationException e) {
         return ResponseEntity.status(409)
                 .body(new Api.ErrorBody("CONFLICT", "This contact number is already registered"));
+    }
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<Api.ErrorBody> badLogin(BadCredentialsException e) {
+        return ResponseEntity.status(401).body(new Api.ErrorBody("UNAUTHORIZED", e.getMessage()));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Api.ErrorBody> forbidden(AccessDeniedException e) {
+        return ResponseEntity.status(403).body(new Api.ErrorBody("FORBIDDEN", "You are not allowed to do that"));
     }
 }
