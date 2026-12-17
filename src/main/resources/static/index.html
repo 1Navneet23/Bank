@@ -2,16 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Simple Bank</title>
-    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>🏦 Simple Bank</header>
-<nav>
-    <a href="customer.html">Customer</a>
-    <a href="admin.html">Admin</a>
-</nav>
-<div class="box">Choose Customer to check balances and move money, or Admin to see the whole bank.</div>
+<script src="common.js"></script>
+<script>
+
+    location.replace(sessionStorage.getItem('token')
+        ? homePage(sessionStorage.getItem('role')) : 'login.html');
+</script>
 </body>
 </html>
