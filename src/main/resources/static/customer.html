@@ -9,23 +9,17 @@
 <body>
 <header>🏦 Simple Bank</header>
 <nav>
-    <a href="customer.html" class="on">Customer</a>
-    <a href="admin.html">Admin</a>
+    <a href="customer.html" id="customerLink" class="on">My accounts</a>
+    <a href="admin.html" id="adminLink">Admin</a>
+    <span class="spacer"></span>
+    <span id="who"></span>
 </nav>
 <div id="msg"></div>
 
 <div class="box">
-    <h3>Find my accounts</h3>
-    <input id="phone" placeholder="10-digit mobile number" maxlength="10">
-    <button class="primary" onclick="findAccounts()">Find</button>
+    <h3>My accounts</h3>
+    <small>Click an account to use it.</small>
     <table><tbody id="accounts"></tbody></table>
-</div>
-
-<div class="box">
-    <h3>New customer</h3>
-    <input id="newName" placeholder="Name">
-    <input id="newPhone" placeholder="10-digit mobile number" maxlength="10">
-    <button class="primary" onclick="openAccount()">Open account</button>
 </div>
 
 <div class="box" id="actions" style="display:none">
@@ -49,30 +43,15 @@
 <script>
     let accountId = null;
 
-    async function loadList(quiet) {
-        const phone = $('phone').value.trim();
-        const r = await call('GET', '/api/accounts/by-contact/' + encodeURIComponent(phone));
-        if (!r.ok) {
-            if (!quiet) show(why(r), false);
-            $('accounts').innerHTML = '';
-            return;
-        }
-        if (!quiet) show('', true);
-        $('accounts').innerHTML = r.data.map(a =>
-            `<tr class="acc" onclick="pick('${esc(a.id)}')">
-       <td><b>${esc(a.customerName)}</b></td><td>${esc(a.id)}</td>
-       <td>₹${money(a.balance)}</td><td>${badge(a.status)}</td></tr>`).join('');
-    }
-    const findAccounts = () => loadList(false);
-
-    async function openAccount() {
-        const r = await call('POST', '/api/accounts',
-            {name: $('newName').value.trim(), contact: $('newPhone').value.trim()});
+    async function loadList(autoPick) {
+        const r = await call('GET', '/api/me/accounts');
         if (!r.ok) { show(why(r), false); return; }
-        show('Account opened. Account id: ' + r.data.accountId, true);
-        $('phone').value = $('newPhone').value.trim();
-        await loadList(true);
-        pick(r.data.accountId);
+        $('accounts').innerHTML = r.data.length ? r.data.map(a =>
+                `<tr class="acc" onclick="pick('${esc(a.id)}')">
+       <td><b>${esc(a.customerName)}</b></td><td>${esc(a.id)}</td>
+       <td>₹${money(a.balance)}</td><td>${badge(a.status)}</td></tr>`).join('')
+            : '<tr><td>You have no accounts yet.</td></tr>';
+        if (autoPick && r.data.length === 1) pick(r.data[0].id);
     }
 
     function pick(id) {
@@ -110,7 +89,7 @@
             if (!body.toAccountId) { show('Enter the account id to transfer to', false); return; }
         }
         const buttons = document.querySelectorAll('#actions button');
-        buttons.forEach(b => b.disabled = true);          // one click sends one request
+        buttons.forEach(b => b.disabled = true);
         const r = await call('POST', `/api/accounts/${accountId}/${op}`, body);
         buttons.forEach(b => b.disabled = false);
 
@@ -121,6 +100,11 @@
         }
         refreshAccount();
         loadHistory();
+        loadList(false);
+    }
+
+    if (requireLogin('CUSTOMER')) {
+        initHeader();
         loadList(true);
     }
 </script>
