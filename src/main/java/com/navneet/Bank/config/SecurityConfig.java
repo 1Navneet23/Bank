@@ -1,5 +1,6 @@
 package com.navneet.Bank.config;
 
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.navneet.Bank.entities.AppUser;
 import com.navneet.Bank.entities.Role;
 import com.navneet.Bank.repositories.AppUserRepository;
@@ -9,44 +10,50 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+
 @Configuration
-@Profile("!simulate")
 public class SecurityConfig {
+
+
     @Bean
-    PasswordEncoder passwordEncoder(){
+    PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
-    @Bean
-    UserDetailsService userDetailsService(AppUserRepository users){
-        return username->users.findByUsername(username)
-                .map(u-> User.withUsername(u.getUsername()).password(u.getPassword()).roles(u.getRole().name())
-                        .build())
-                        .orElseThrow(()->new UsernameNotFoundException("User not found"));
+
+    private static SecretKey key(String secret) {
+        return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
+
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http)throws Exception{
-        http
-                .csrf(csrf->csrf.disable())
-                .authorizeHttpRequests(auth->auth
-                        .requestMatchers("/api/auth/register").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/accounts/*/status").hasRole("ADMIN")
-                        .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll())
-                .httpBasic(Customizer.withDefaults());
-        return http.build();
+    JwtEncoder jwtEncoder(@Value("${bank.jwt.secret}") String secret) {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(key(secret)));
     }
+
+
     @Bean
-    @Profile("!test")
+    JwtDecoder jwtDecoder(@Value("${bank.jwt.secret}") String secret) {
+        return NimbusJwtDecoder.withSecretKey(key(secret)).macAlgorithm(MacAlgorithm.HS256).build();
+    }
+
+
+    @Bean
+    @Profile("!simulate & !test")
     CommandLineRunner seedAdmin(AppUserRepository users, PasswordEncoder encoder,
                                 @Value("${bank.admin.password:admin123}") String password) {
         return args -> {
@@ -58,5 +65,38 @@ public class SecurityConfig {
                 users.save(admin);
             }
         };
+    }
+
+
+    @Configuration
+    @Profile("!simulate")
+    static class WebRules {
+
+        @Bean
+        JwtAuthenticationConverter jwtAuthenticationConverter() {
+            JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
+            authorities.setAuthoritiesClaimName("role");
+            authorities.setAuthorityPrefix("ROLE_");
+            JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+            converter.setJwtGrantedAuthoritiesConverter(authorities);
+            return converter;
+        }
+
+        @Bean
+        SecurityFilterChain filterChain(HttpSecurity http,
+                                        JwtAuthenticationConverter converter) throws Exception {
+            http
+                    .csrf(csrf -> csrf.disable())
+                    .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                    .authorizeHttpRequests(auth -> auth
+                            .requestMatchers("/api/auth/**").permitAll()
+                            .requestMatchers("/api/admin/**", "/api/accounts/by-contact/**").hasRole("ADMIN")
+                            .requestMatchers(HttpMethod.POST, "/api/accounts").hasRole("ADMIN")
+                            .requestMatchers(HttpMethod.PATCH, "/api/accounts/*/status").hasRole("ADMIN")
+                            .requestMatchers("/api/**").authenticated()
+                            .anyRequest().permitAll())
+                    .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)));
+            return http.build();
+        }
     }
 }
