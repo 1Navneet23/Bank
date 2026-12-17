@@ -5,10 +5,11 @@ body>*{width:calc(100% - 24px);max-width:876px;margin-left:auto;margin-right:aut
 header{width:100%;max-width:none;background:#1f3a5f;color:#fff;font-size:20px;font-weight:600;
     padding:16px max(16px,calc((100% - 876px)/2))}
 
-nav{margin-top:16px}
-nav a{display:inline-block;padding:8px 18px;margin-right:6px;border-radius:999px;
+nav{margin-top:16px;display:flex;align-items:center;gap:6px}
+nav a{display:inline-block;padding:8px 18px;border-radius:999px;
     background:#e5e7eb;color:#1f2937;text-decoration:none;font-weight:500}
 nav a.on{background:#1f3a5f;color:#fff}
+nav .spacer{flex:1}
 
 .box,.bar{margin-top:14px;margin-bottom:14px}
 .box{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
