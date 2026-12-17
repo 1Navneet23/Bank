@@ -15,13 +15,50 @@ function show(text, ok) {
     if (text) m.scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
 
+function saveLogin(token, role, username) {
+    sessionStorage.setItem('token', token);
+    sessionStorage.setItem('role', role);
+    sessionStorage.setItem('user', username);
+}
+
+function logout() {
+    sessionStorage.clear();
+    location.href = 'login.html';
+}
+
+function homePage(role) {
+    return role === 'ADMIN' ? 'admin.html' : 'customer.html';
+}
+
+
+function requireLogin(role) {
+    const mine = sessionStorage.getItem('role');
+    if (!sessionStorage.getItem('token')) { location.href = 'login.html'; return false; }
+    if (mine !== role) { location.href = homePage(mine); return false; }
+    return true;
+}
+
+function initHeader() {
+    const role = sessionStorage.getItem('role');
+    const adminLink = $('adminLink'), customerLink = $('customerLink');
+    if (adminLink && role !== 'ADMIN') adminLink.style.display = 'none';
+    if (customerLink && role === 'ADMIN') customerLink.style.display = 'none';
+    const who = $('who');
+    if (who) {
+        who.innerHTML = `${esc(sessionStorage.getItem('user'))} (${esc(role)}) `
+            + `<button onclick="logout()">Log out</button>`;
+    }
+}
+
+
 async function call(method, url, body) {
+    const headers = {'Content-Type': 'application/json'};
+    const token = sessionStorage.getItem('token');
+    if (token) headers['Authorization'] = 'Bearer ' + token;
     try {
-        const res = await fetch(url, {
-            method,
-            headers: {'Content-Type': 'application/json'},
-            body: body ? JSON.stringify(body) : undefined
-        });
+        const res = await fetch(url, {method, headers, body: body ? JSON.stringify(body) : undefined});
+
+        if (res.status === 401 && !url.startsWith('/api/auth/')) { logout(); }
         let data = null;
         try { data = await res.json(); } catch (e) {}
         return {ok: res.ok, status: res.status, data};
