@@ -89,4 +89,7 @@ public class QueryService {
                 t.getDestinationAccount() == null ? null : t.getDestinationAccount().getAccId(),
                 t.getCreatedAt());
     }
+    public List<AccountView> accountsOfCustomer(Long customerId) {
+        return accounts.findByCustomerId(customerId).stream().map(this::view).toList();
+    }
 }
