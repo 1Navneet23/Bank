@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Simple Bank - Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>🏦 Simple Bank</header>
+<div id="msg"></div>
+
+<div class="box">
+    <h3>Log in</h3>
+    <input id="user" placeholder="Username" autocomplete="username">
+    <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="primary" onclick="login()">Log in</button>
+</div>
+
+<div class="box">
+    <h3>New customer? Sign up</h3>
+    <input id="sName" placeholder="Full name">
+    <input id="sPhone" placeholder="10-digit mobile number" maxlength="10">
+    <br>
+    <input id="sUser" placeholder="Choose a username" autocomplete="username">
+    <input id="sPass" type="password" placeholder="Choose a password (6+ characters)" autocomplete="new-password">
+    <button class="primary" onclick="signUp()">Sign up</button>
+    <br><small>Signing up opens your first account with a balance of ₹0.</small>
+</div>
+
+<script src="common.js"></script>
+<script>
+    async function doLogin(username, password) {
+        const r = await call('POST', '/api/auth/login', {username, password});
+        if (!r.ok) { show(why(r), false); return; }
+        saveLogin(r.data.token, r.data.role, username);
+        location.href = homePage(r.data.role);
+    }
+
+    function login() {
+        doLogin($('user').value.trim(), $('pass').value);
+    }
+
+    async function signUp() {
+        const username = $('sUser').value.trim();
+        const password = $('sPass').value;
+        const r = await call('POST', '/api/auth/register', {
+            name: $('sName').value.trim(), contact: $('sPhone').value.trim(), username, password});
+        if (!r.ok) { show(why(r), false); return; }
+        await doLogin(username, password);
+    }
+
+
+    $('pass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+</script>
+</body>
+</html>
