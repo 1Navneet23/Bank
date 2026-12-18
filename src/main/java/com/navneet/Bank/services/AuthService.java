@@ -27,18 +27,20 @@ public class AuthService{
     private final AppUserRepository users;
     private final PasswordEncoder encoder;
     private final JwtEncoder jwtEncoder;
+    private final String dummyHash;
     public AuthService(AccountService accountService, AccountRepository accounts,
-                       AppUserRepository users, PasswordEncoder encoder,JwtEncoder jwtEncoder) {
+                       AppUserRepository users, PasswordEncoder encoder,JwtEncoder jwtEncoder,String dummyHash) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.users = users;
         this.encoder = encoder;
         this.jwtEncoder=jwtEncoder;
+        this.dummyHash = encoder.encode("not-a-real-password");
     }
     @Transactional
     public UUID register(String name,String contact,String username,String password){
         if(username==null||!username.matches("[A-Za-z0-9_]{3,30}")){
-            throw new IllegalArgumentException("Username must be 3 to 30 letters");
+            throw new IllegalArgumentException("Username must be 3 to 30 characters: letters, digits or _");
         }
         if(password==null||password.length()<6||password.length()>72){
             throw new IllegalArgumentException("Password must be 6 to 72 character");
@@ -59,7 +61,9 @@ public class AuthService{
     @Transactional(readOnly = true)
     public Token login(String username, String password) {
         AppUser user = users.findByUsername(username == null ? "" : username.trim()).orElse(null);
-        if (user == null || password == null || !encoder.matches(password, user.getPassword())) {
+        String hash = user == null ? dummyHash : user.getPassword();
+        boolean passwordOk = password != null && encoder.matches(password, hash);
+        if (user == null || !passwordOk) {
             throw new BadCredentialsException("Wrong username or password");
         }
         Instant now = Instant.now();
