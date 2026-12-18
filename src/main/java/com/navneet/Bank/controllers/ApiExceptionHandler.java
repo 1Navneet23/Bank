@@ -37,7 +37,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Api.ErrorBody> conflict(DataIntegrityViolationException e) {
         return ResponseEntity.status(409)
-                .body(new Api.ErrorBody("CONFLICT", "This contact number is already registered"));
+                .body(new Api.ErrorBody("CONFLICT", "Duplicate or invalid data"));
     }
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Api.ErrorBody> badLogin(BadCredentialsException e) {
