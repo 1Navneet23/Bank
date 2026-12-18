@@ -54,8 +54,7 @@ public class SecurityConfig {
 
     @Bean
     @Profile("!simulate & !test")
-    CommandLineRunner seedAdmin(AppUserRepository users, PasswordEncoder encoder,
-                                @Value("${bank.admin.password:admin123}") String password) {
+    CommandLineRunner seedAdmin(AppUserRepository users, PasswordEncoder encoder,String password) {
         return args -> {
             if (!users.existsByUsername("admin")) {
                 AppUser admin = new AppUser();
