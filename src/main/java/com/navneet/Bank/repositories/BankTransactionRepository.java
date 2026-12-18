@@ -14,7 +14,10 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
     Optional<BankTransaction> findByTransactionId(String transactionId);
     boolean existsByTransactionId(String transactionId);
     @Query("select t from BankTransaction t where t.sourceAccount.accId = :id "
-            + "or t.destinationAccount.accId = :id order by t.id desc")
+            + "or (t.destinationAccount.accId = :id and (t.sourceAccount is null "
+            + "or t.status = com.navneet.Bank.entities.TransactionStatus.SUCCESS)) "
+            + "order by t.id desc")
+
     List<BankTransaction> history(@Param("id") UUID id, Pageable pageable);
 
 }
