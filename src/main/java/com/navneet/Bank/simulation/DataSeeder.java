@@ -1,11 +1,13 @@
 package com.navneet.Bank.simulation;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
 @Component
+@Profile("simulate")
 public class DataSeeder {
 
     public static final BigDecimal INITIAL_BALANCE = new BigDecimal("100000.00");
