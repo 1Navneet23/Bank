@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,6 +52,7 @@
             call('GET', '/api/admin/summary'),
             call('GET', '/api/admin/accounts?page=' + page),
             call('GET', '/api/admin/problems')]);
+
         if (!s.ok) { show(why(s), false); return; }
 
         const cats = Object.entries(s.data.problemsByCategory)
@@ -64,16 +66,17 @@
             `<small>Problems by category: ${cats}</small>`;
 
         $('pageNo').textContent = 'Page ' + (page + 1);
+
         $('allAccounts').innerHTML = a.ok ? a.data.map(x =>
             `<tr><td>${esc(x.id)}</td><td><b>${esc(x.customerName)}</b></td><td>₹${money(x.balance)}</td>
-     <td>${badge(x.status)}</td>
-     <td><button onclick="setStatus('${esc(x.id)}','${x.status === 'ACTIVE' ? 'FROZEN' : 'ACTIVE'}')">
-       ${x.status === 'ACTIVE' ? 'Freeze' : 'Activate'}</button></td></tr>`).join('') : '';
+        <td>${badge(x.status)}</td>
+        <td>${x.status === 'ACTIVE' ? `<button onclick="setStatus('${esc(x.id)}','FROZEN')">Freeze</button>`
+                : x.status === 'FROZEN' ? `<button onclick="setStatus('${esc(x.id)}','ACTIVE')">Unfreeze</button>` : ''}</td></tr>`).join('') : '';
 
         $('problems').innerHTML = p.ok ? p.data.map(x =>
             `<tr><td>${esc(new Date(x.receivedAt).toLocaleString())}</td><td>${esc(x.transactionId)}</td>
-     <td>${esc(x.type)}</td><td>${badge(x.outcome)}</td><td>${esc(x.category)}</td>
-     <td>${esc(x.reason)}</td></tr>`).join('') : '';
+        <td>${esc(x.type)}</td><td>${badge(x.outcome)}</td><td>${esc(x.category)}</td>
+        <td>${esc(x.reason)}</td></tr>`).join('') : '';
     }
 
     function movePage(d) {
