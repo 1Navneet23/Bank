@@ -7,6 +7,6 @@ public final class LogMask {
     public static String account(UUID id){
         if(id==null)return "-";
         String s=id.toString();
-        return "****"+s.substring(s.length()-4);
+        return "****"+s.substring(s.length()-8);
     }
 }
