@@ -69,6 +69,9 @@ public class AccountService {
         if (!switchable) {
             throw new IllegalArgumentException("Only ACTIVE and FROZEN accounts can be switched between those two");
         }
+        if (old == target) {
+            return;
+        }
         a.setStatus(target);
         log.info("event=STATUS_CHANGE account={} from={} to={}", LogMask.account(accountId), old, target);
     }
