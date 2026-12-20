@@ -71,6 +71,10 @@ How this prevents each problem:
 Two safety nets exist in addition:
 - PostgreSQL detects a deadlock by itself and aborts one transaction, which would surface as `SYSTEM_FAILURE`. The load simulator reads the database's deadlock counter before and after each run and reports **0**.
 - A request never waits forever for a lock: the connection setting `lock_timeout = 10s` makes a wait fail cleanly. (A JPA lock-timeout hint is not used, because PostgreSQL ignores it; the timeout comes from this session setting.)
+  **Tested by hand:** one session held `SELECT ... FOR UPDATE` on an account (in pgAdmin) while a withdrawal for that account was sent. PostgreSQL cancelled the wait
+  (`SQLState 55P03`, "canceling statement due to lock timeout") after **10,021 ms**, the caller received `500 SYSTEM_FAILURE` with a generic message, and the request was
+  stored in `transaction_request` as `FAILED / SYSTEM_FAILURE`. The following `failed_transaction` row also needs the same locked account, so it waited another 10 seconds and was
+  skipped, logged as `BOOKKEEPING_SKIPPED`; the whole call took about 20 seconds. Once the lock was released, the account worked normally again.
 
 Evidence: `ConcurrentWithdrawalTest` repeats the ₹7,000 / ₹5,000 race many times and asserts that exactly one
 succeeds and the balance is correct. `DeadLockTest` runs opposite transfers at the same time.
@@ -108,6 +112,8 @@ Account ids are masked to the last eight characters; passwords and tokens are ne
 
 If recording a failure itself fails, the error is logged and the caller still receives the original result:
 the bookkeeping can never turn a refusal into a crash.
+The same applies when the cause of the failure is a lock that is still held elsewhere: the request record is written, the `failed_transaction` row is skipped
+and logged (`BOOKKEEPING_SKIPPED`), and the failure stays traceable through `transaction_request` and the log.
 
 ## 5. Security
 
@@ -129,3 +135,4 @@ Five indexes were added on top of the ones PostgreSQL creates for primary and un
 `transaction_request(request_id DESC) WHERE outcome <> 'SUCCESS'`. Each one serves a query the application really runs, and the
 `EXPLAIN ANALYZE` results show a 4x to 54x improvement on 48,000 rows. Reasons, the indexes deliberately left out, and the full before/after
 plans are in [INDEXES.md](INDEXES.md); the queries are in `sql/explain.sql`. Performance under load is analysed in [PERFORMANCE.md](PERFORMANCE.md).
+ 
