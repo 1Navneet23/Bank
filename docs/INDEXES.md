@@ -26,7 +26,7 @@ foreign-key column, so those were added where the application searches by that c
 
 **The cost:** every index is updated on each insert. A transaction inserts into `bank_transaction`, `transaction_audit` and
 `transaction_request`, so each extra index makes the write path a little slower. That is why only indexes with a measured
-use are kept. The performance numbers in [PERFORMANCE.md](PERFORMANCE.md) are explained there with respect to which indexes were present.
+use are kept. Performance under load is analysed in [PERFORMANCE.md](PERFORMANCE.md).
 
 ## 2. Before and after
 
@@ -44,7 +44,8 @@ use are kept. The performance numbers in [PERFORMANCE.md](PERFORMANCE.md) are ex
 **How much to trust these numbers.** Query 1 was measured on an account with only 33 transactions, so the index was very selective. For one of the
 hot accounts (about 1,300 transactions) it would read far more rows and the gain would be smaller; this was not measured, so the index helps mostly
 quiet accounts. Each plan is a single run, not an average, and the "after" runs include cold reads (the new index pages were not yet in memory), so the
-real gain once the cache is warm is, if anything, larger than shown. `sql/explain.sql`
+real gain once the cache is warm is, if anything, larger than shown. The history query measured here is the simplified form (source or destination, newest 50). The application's real history query has an extra condition on `status`
+(failed incoming transfers are hidden from the destination's history); it was not measured separately, but it is applied to the rows the indexes already found. `sql/explain.sql`
 picks its own account and transaction ids, so a reviewer who runs it will see somewhat different times; the plan shapes (Seq Scan versus Index Scan) are what matter.
 
 
