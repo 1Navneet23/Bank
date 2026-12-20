@@ -103,6 +103,12 @@
         loadHistory();
         loadList(false);
     }
+    async function openAnother() {
+        const r = await call('POST', '/api/me/accounts');
+        if (!r.ok) { show(why(r), false); return; }
+        show('New account opened: ' + r.data.accountId, true);
+        loadList(false);
+    }
 
     if (requireLogin('CUSTOMER')) {
         initHeader();
