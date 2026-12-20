@@ -29,7 +29,7 @@ public class AuthService{
     private final JwtEncoder jwtEncoder;
     private final String dummyHash;
     public AuthService(AccountService accountService, AccountRepository accounts,
-                       AppUserRepository users, PasswordEncoder encoder,JwtEncoder jwtEncoder,String dummyHash) {
+                       AppUserRepository users, PasswordEncoder encoder,JwtEncoder jwtEncoder) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.users = users;
