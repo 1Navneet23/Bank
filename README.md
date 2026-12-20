@@ -55,8 +55,9 @@ psql -U postgres -d Bank_Test -f sql/schema.sql
 ```
 (pgAdmin: open the Query Tool on each database, open the file, press Run.)
 
-Optional: `sql/seed.sql` adds 5 customers, 6 accounts and a few transactions so you can try the reports straight away.
+Optional: `sql/seed.sql` adds 2 customers, 2 accounts and 4 transactions so you can try the reports straight away.
 Load it into the application database only (never `Bank_Test`), once, before using the application.
+The seeded customers have **no login**: to sign in, use **Sign up** on the login page, or the `admin` login.
 
 The application never creates tables by itself (`ddl-auto=validate`); it only checks that
 the tables match the code and refuses to start otherwise.
@@ -82,8 +83,9 @@ If the database is not called `postgres` or the user is not `postgres`, change `
 Connection pool: the application uses a pool of **10** connections (`spring.datasource.hikari.maximum-pool-size`).
 The simulator profile raises it to **25** so that 20 worker threads never wait for a connection.
 
-The tests read `src/test/resources/application-test.properties`. Check that the URL
-(`.../Bank_Test`), user and password there match your PostgreSQL.
+The tests read `src/test/resources/application-test.properties` (database `.../Bank_Test`) and also need
+`secrets.properties` in the project root for the database password and the JWT secret, so create it (above)
+**before** running `./mvnw test`. Check that the URL and user in `application-test.properties` match your PostgreSQL.
 
 ### 2.5 Run it
 ```
@@ -147,6 +149,7 @@ Results and analysis: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 | `sql/schema.sql` | tables, keys, check and unique constraints, indexes (drops and recreates everything) |
 | `sql/seed.sql` | small consistent sample data |
 | `sql/reports.sql` | the five reports: top 10 accounts by volume, failed requests by reason, daily amount by type, accounts with more than N transactions, full history of a customer |
+| `sql/safe_transfer.sql` | the transfer rules written in plain SQL (lock both accounts in sorted order, check, update, record), with a four-case demo: success, duplicate, insufficient balance, invalid amount |
 | `sql/explain.sql` | the `EXPLAIN (ANALYZE, BUFFERS)` queries; results before and after the indexes are in [docs/INDEXES.md](docs/INDEXES.md) |
 
 Entity relationship diagram: [docs/ER.md](docs/ER.md).
@@ -198,7 +201,6 @@ src/main/java/com/navneet/Bank
 src/main/resources/static     the web pages
 sql/                          schema (with indexes), seed data, reports, EXPLAIN ANALYZE queries
 docs/                         design note, architecture, ER diagram, index analysis, performance analysis, sample logs
-scripts/                      make-sample-logs.ps1
 ```
 
 ## 9. Logs
@@ -212,9 +214,9 @@ Each line has the timestamp, level, thread, transaction id, operation, result, d
 for failures the error category and reason. Account ids are masked (only the last 8 characters are kept);
 passwords, tokens and full account numbers are never logged.
 
-To produce real sample logs: start the application, then in a second window run
-`powershell -ExecutionPolicy Bypass -File scripts\make-sample-logs.ps1`. It sends one request of each kind and writes the matching
-log lines to [docs/SAMPLE_LOGS.md](docs/SAMPLE_LOGS.md).
+Real sample lines for every kind of outcome (success, each rejection, a system failure, a status change) are in
+[docs/SAMPLE_LOGS.md](docs/SAMPLE_LOGS.md). They were copied from `logs/bank.log` with the level set to `DEBUG`
+(`logging.level.com.navneet.Bank=DEBUG`); the default level is `INFO`.
 
 ## 10. Assumptions and limits
 
@@ -230,6 +232,9 @@ log lines to [docs/SAMPLE_LOGS.md](docs/SAMPLE_LOGS.md).
 - Admins can read everything and freeze or unfreeze accounts (ACTIVE and FROZEN only) but **cannot move money**; every status change is logged with the admin's username.
 - `transactionId` must be sent by the caller. A retry of an id that already succeeded answers `409 DUPLICATE_TRANSACTION`, not the original result (no money moves twice either way).
 - There is no limit on login attempts.
+- Transaction ids are unique across the whole bank, as the assignment asks. As a result, a client can learn that an id is already taken, so callers should choose ids that are hard to guess. The web page builds its ids from the clock plus four random characters, so they are unique but not secret.
+- A transfer refused because the destination is not active says so, which tells the sender that account's status.
+- Names longer than 100 characters are refused with 400.
 
 ## 11. Troubleshooting
 
