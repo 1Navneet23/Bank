@@ -37,6 +37,9 @@ public class SecurityConfig {
     }
 
     private static SecretKey key(String secret) {
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("bank.jwt.secret must be at least 32 characters");
+        }
         return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
