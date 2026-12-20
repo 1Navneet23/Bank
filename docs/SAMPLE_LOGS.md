@@ -73,7 +73,17 @@ The balance is untouched. `FAILURE_STORED` means the failure was saved in `faile
 
 `LOG-FRZ-1` was already stored by the refused withdrawal in section 4 (a stored failure uses up its id), so sending it again is recognised and does nothing to the balance.
 
-## 6. Unexpected system failure (ERROR)
+## 6. Transfer to an account that does not exist
+
+```
+2026-12-20T19:44:51.487 level=DEBUG thread=http-nio-8081-exec-4 txnId=LOG-NF-1 logger=c.n.B.s.TransactionProcessor event=START op=TRANSFER source=****2bff549e destination=****00000000
+2026-12-20T19:44:51.496 level=DEBUG thread=http-nio-8081-exec-4 txnId=LOG-NF-1 logger=c.n.B.s.TransactionService event=LOCKED account=****2bff549e
+2026-12-20T19:44:51.508 level=WARN  thread=http-nio-8081-exec-4 txnId=LOG-NF-1 logger=c.n.B.s.TransactionProcessor event=RESULT status=REJECTED category=ACCOUNT_NOT_FOUND op=TRANSFER source=****2bff549e destination=****00000000 reason="Account not found" durationMs=21
+```
+
+Only the existing account is locked. The request is refused, no balance changes, and the HTTP answer is `404`. (A customer who names an unknown account in the URL gets `403` instead, from the access check, so this category appears in practice for the destination of a transfer.)
+
+## 7. Unexpected system failure (ERROR)
 
 This line is hard to trigger by hand, so it comes from the console output of `RollbackTest`, which forces a failure in the middle of a transfer:
 
@@ -83,4 +93,3 @@ This line is hard to trigger by hand, so it comes from the console output of `Ro
 ```
 
 The whole transfer is rolled back (neither balance changes), and the failure is recorded with category `SYSTEM_FAILURE`. The reason text is generic on purpose: internal error messages are not exposed to the caller.
- 
