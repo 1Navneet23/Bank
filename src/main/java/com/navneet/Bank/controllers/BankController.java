@@ -57,7 +57,11 @@ public class BankController {
         return ResponseEntity.status(201).body(Map.of("accountId", id));
     }
 
-
+    @GetMapping("/me/accounts")
+    public List<AccountView> mine(@AuthenticationPrincipal Jwt jwt) {
+        Long customerId = customerId(jwt);
+        return customerId == null ? List.of() : queries.accountsOfCustomer(customerId);
+    }
     @PostMapping("/me/accounts")
     public ResponseEntity<Map<String, UUID>> openMine(@AuthenticationPrincipal Jwt jwt) {
         Long customerId = customerId(jwt);
