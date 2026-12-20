@@ -10,7 +10,7 @@
 | Connection pool | HikariCP, maximum 25 connections |
 | Logging | Application log level `ERROR` during the runs (so log writing does not distort the timings) |
 | Database | PostgreSQL 18 on the same machine as the application |
-| Hardware | CPU: ____ cores / ____ threads, RAM: ____ GB, storage: SSD / HDD (fill in) |
+| Hardware | 12th Gen Intel Core i5-12450H, 8 cores / 12 threads; RAM 16 GB; 512 GB SSD |
 | Measured per run | total time, successful / rejected / failed counts, TPS (requests per second), the most threads that had to wait for a free database connection, what the active database sessions were waiting for (sampled from `pg_stat_activity`), deadlocks (database counter before and after), and a money-conservation check |
 
 Run it with: `.\mvnw spring-boot:run "-Dspring-boot.run.profiles=simulate"`. The raw table is written to `performance-results.md`.
@@ -23,6 +23,10 @@ Run it with: `.\mvnw spring-boot:run "-Dspring-boot.run.profiles=simulate"`. The
 | 5  |  27,667 | 47,559 | 2,441 | 0 | 1,807.2 | 3.62x |  72% | 0 | 0 | OK |
 | 10 |  16,461 | 47,559 | 2,441 | 0 | 3,037.5 | 6.09x |  61% | 0 | 0 | OK |
 | 20 |  14,406 | 47,559 | 2,441 | 0 | 3,470.8 | 6.96x |  35% | 0 | 0 | OK |
+
+Each row is **a single run**, with the application and the database on one machine, so the figures vary from run to run. An earlier run of the same workload on the same machine
+gave lower throughput (about 304 to 1,388 TPS) before the final settings were in place (log level, pool size, indexes); which of these mattered most was not isolated.
+Read the shape of the curve, not the exact values.
 
 Speed-up = time with 1 worker divided by time with N workers. Efficiency = speed-up divided by N (100% would mean every extra thread adds a full thread's worth of work).
 
@@ -86,3 +90,4 @@ balance across several rows. Relaxing `synchronous_commit` would also be faster 
 
 If the limit is contention inside the database, then limiting how many sessions can be active at once might help the 20-worker case.
 A clean test would repeat the 20-worker run with only `--spring.datasource.hikari.maximum-pool-size=10` changed. This was not done for the submission.
+ 
