@@ -66,11 +66,6 @@ async function call(method, url, body) {
         return {ok: false, status: 0, data: {message: 'Cannot reach the server'}};
     }
 }
-async function openAnother() {
-    const r = await call('POST', '/api/me/accounts');
-    if (!r.ok) { show(why(r), false); return; }
-    show('New account opened: ' + r.data.accountId, true);
-    loadList(false);
-}
+
 
 const why = r => (r.data && (r.data.reason || r.data.message)) || ('Error ' + r.status);
