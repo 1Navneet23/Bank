@@ -32,6 +32,7 @@ public class AccountService {
     @Transactional
     public UUID openAccount(String name, String contact) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Name is required");
+        if (name.length() > 100) throw new IllegalArgumentException("Name must be at most 100 characters");
         if (contact == null || !contact.matches("[6-9][0-9]{9}"))
             throw new IllegalArgumentException("Contact must be a 10-digit mobile number");
         Customer c = new Customer();
